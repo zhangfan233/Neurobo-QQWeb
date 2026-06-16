@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>相卡制作</title>
+<script>
+(function () {
+  function lockWeChatFontSize() {
+    if (typeof WeixinJSBridge === "undefined") return;
+    try {
+      WeixinJSBridge.invoke("setFontSizeCallback", { fontSize: 0 });
+      WeixinJSBridge.on("menu:setfont", function () {
+        WeixinJSBridge.invoke("setFontSizeCallback", { fontSize: 0 });
+      });
+    } catch (e) {}
+  }
+  lockWeChatFontSize();
+  document.addEventListener("WeixinJSBridgeReady", lockWeChatFontSize, false);
+})();
+</script>
+<style>
+@font-face {
+  font-family: 'BitcountSingle';
+  src: url('./BitcountSingle.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { -webkit-text-size-adjust:none!important; text-size-adjust:none!important; }
+html, body { height:100%; overflow:hidden; }
+body {
+  font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  background: #f5f5f5;
+  display: flex; justify-content: center;
+}
+#app {
+  width: 100%; max-width: 430px;
+  height: 100vh; height: 100dvh;
+  background: #f5f5f5;
+  overflow: hidden; position: relative;
+  display: flex; flex-direction: column;
+  opacity: 1;
+}
+#app.ready { opacity: 1; }
+@media (min-width:431px) { body { background:#dfe2e7; } #app { box-shadow:0 20px 70px rgba(34,31,38,.12); } }
+
+/* Header */
+.header {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 44px 1fr minmax(auto, max-content);
+  align-items: center;
+  padding: max(3vw, env(safe-area-inset-top,44px)) 15px 3vw;
+  background: #f5f5f5;
+  z-index: 10;
+  position: relative;
+}
+.header h1 {
+  position:absolute; left:50%; transform:translateX(-50%);
+  font-size:18px; font-weight:700; text-align:center; color:rgba(0,0,0,.88);
+  pointer-events:none;
+}
+.header-back {
+  width:11vw; height:11vw; max-width:44px; max-height:44px;
+  border:0; background:transparent;
+  font-size:30px; color:rgba(0,0,0,.88); cursor:pointer;
+}
+.header-right {
+  display:flex; align-items:center; justify-content:flex-end;
+  padding-right:15px;
+  border:0; background:transparent; cursor:pointer;
+}
+@media (min-width:431px) {
+  .header { grid-template-columns:44px 1fr auto; padding-left:16px; padding-right:0; }
+  .header h1 { font-size:17px; }
+  .header-back { font-size:28px; }
+}
+
+/* Body */
+.body { flex:1; overflow-y:auto; display:flex; flex-direction:column; align-items:center; padding:5vw; }
+@media (min-width:431px) { .body { padding:20px; } }
+
+/* Step 1: Upload */
+.upload-area {
+  width:calc(100% - 44px); margin:50px auto 0;
+  position:relative; cursor:pointer;
+}
+.upload-border-img { width:100%; height:auto; display:block; }
+.upload-content {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:24px;
+}
+.upload-area .icon { width:28px; height:28px; opacity:0.5; }
+.upload-area span { font-size:17px; font-weight:600; color:rgba(0,0,0,0.4); }
+
+.btn-pink {
+  margin-top:6vw; width:132px; height:48px; padding:0; border:5px solid #fff; border-radius:24px;
+  background:#ff88a0; color:#fff;
+  font-size:18px; font-weight:600; cursor:pointer;
+  box-shadow:1px 2px 2.5px rgba(0,0,0,.1);
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.btn-pink:active { transform:scale(.97); }
+.btn-pink:disabled { background:#ffc5d0; box-shadow:1px 2px 2.5px rgba(0,0,0,.1); cursor:not-allowed; }
+
+/* Step 2: Crop */
+.crop-container {
+  width:100%; flex:1; display:flex; flex-direction:column; align-items:center;
+  position:relative; background:rgba(54,54,54,0.8); overflow:hidden;
+  padding-top:50px;
+  touch-action:auto; user-select:none; -webkit-user-select:none;
+}
+.crop-area {
+  position:relative; width:calc(100% - 44px); max-width:calc(430px - 44px);
+  aspect-ratio:1;
+}
+.crop-frame-img {
+  position:absolute; inset:0; width:100%; height:100%;
+  pointer-events:none; z-index:3;
+}
+.crop-viewport {
+  position:absolute; top:12px; left:12px; right:12px; bottom:12px;
+  overflow:hidden; touch-action:none; z-index:2;
+  border-radius:9px;
+}
+.crop-viewport img#cropImg {
+  position:absolute; top:0; left:0;
+  transform-origin:0 0; display:block;
+  pointer-events:none; will-change:transform;
+  border-radius:9px;
+}
+.crop-container::before { display:none; }
+.crop-frame, .crop-corner-tr, .crop-corner-bl, .crop-grid { display:none; }
+
+.crop-done-btn {
+  width:79px; height:34px; border:none; border-radius:23px;
+  background:#ff88a0; color:#fff;
+  font-size:15px; font-weight:600; cursor:pointer;
+  box-shadow:1px 2px 2.5px rgba(0,0,0,.1);
+}
+
+/* Step 3: Preview */
+.preview-section {
+  width:100%; display:flex; flex-direction:column; align-items:center;
+}
+.preview-img {
+  width:calc(100% - 44px); object-fit:cover;
+  border-radius:2.4vw; margin-top:50px;
+}
+@media (min-width:431px) { .preview-img { max-width:calc(430px - 44px); border-radius:9px; } }
+.preview-btns {
+  display:flex; flex-direction:column; align-items:center; gap:20px;
+  margin-top:6vw;
+}
+@media (min-width:431px) { .preview-btns { margin-top:24px; } }
+.btn-text-gray {
+  background:none; border:none; font-size:15px;
+  color:#f86885; cursor:pointer; text-decoration:none; font-weight:500;
+}
+.btn-make-card {
+  width:155px; height:48px; margin-top:0; padding:0;
+  display:inline-flex; align-items:center; justify-content:center; gap:2px;
+}
+.btn-arrow {
+  width:24px; height:24px;
+}
+
+/* Step 4: Loading */
+.loading-section {
+  width:100%; display:flex; flex-direction:column; align-items:center;
+}
+.loading-img-wrap {
+  position:relative; width:calc(100% - 44px); border-radius:2.4vw; overflow:hidden;
+  margin-top:50px;
+}
+@media (min-width:431px) { .loading-img-wrap { max-width:calc(430px - 44px); border-radius:9px; } }
+.loading-img-wrap img {
+  width:100%; display:block;
+}
+.loading-blur-overlay {
+  position:absolute; inset:0;
+  backdrop-filter:blur(11px); -webkit-backdrop-filter:blur(11px);
+  background:linear-gradient(135deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.42) 40%, rgba(255,255,255,0) 100%);
+  border-radius:inherit;
+  animation:blur-breathe 2.4s ease-in-out infinite;
+}
+.loading-timer {
+  margin-top:4vw; font-size:17px; color:rgba(0,0,0,.4); font-weight:500;
+}
+@media (min-width:431px) { .loading-timer { margin-top:16px; font-size:15px; } }
+
+/* Step 5: Result */
+.result-section {
+  width:100%; display:flex; flex-direction:column; align-items:center;
+}
+/* Card container */
+.result-card {
+  width:calc(100% - 46px); background:#fcfcfc; border-radius:2.4vw; padding:6.5vw 23px 26px;
+  box-shadow:1px 2px 2.5px rgba(0,0,0,.1);
+  position:relative; display:flex; flex-direction:column;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+}
+@media (min-width:431px) { .result-card { max-width:384px; border-radius:9px; padding:25px 23px 26px; } }
+.result-card::after {
+  content:''; position:absolute; inset:0; border-radius:inherit;
+  box-shadow:inset 2px 2px 4px 0 #fff; pointer-events:none;
+}
+/* Scene image container */
+.result-img-wrap {
+  position:relative; width:100%; border-radius:1vw; overflow:hidden;
+}
+@media (min-width:431px) { .result-img-wrap { border-radius:4px; } }
+.result-img-wrap img.result-top-img {
+  width:100%; aspect-ratio:1; object-fit:cover; display:block; border-radius:1vw;
+  box-shadow:inset 1px 1px 4px 0 rgba(0,0,0,.25);
+  background:#f0eef6;
+}
+@media (min-width:431px) { .result-img-wrap img.result-top-img { border-radius:4px; } }
+/* Sticker overlay on scene (deliverables mode) */
+.result-sticker {
+  position:absolute; z-index:2; pointer-events:none;
+  image-rendering:-webkit-optimize-contrast;
+}
+.result-sticker.draggable { pointer-events:auto; cursor:grab; }
+/* Selection frame overlay — matches sticker position */
+.sticker-select-frame {
+  position:absolute; z-index:3; pointer-events:none;
+  /* corners via box-shadow trick won't work, use gradients */
+  --c:rgba(255,255,255,0.9); --l:2px; --s:12px; border-radius:4px;
+  background:
+    linear-gradient(var(--c),var(--c)) 0 0/var(--s) var(--l) no-repeat,
+    linear-gradient(var(--c),var(--c)) 0 0/var(--l) var(--s) no-repeat,
+    linear-gradient(var(--c),var(--c)) 100% 0/var(--s) var(--l) no-repeat,
+    linear-gradient(var(--c),var(--c)) 100% 0/var(--l) var(--s) no-repeat,
+    linear-gradient(var(--c),var(--c)) 0 100%/var(--s) var(--l) no-repeat,
+    linear-gradient(var(--c),var(--c)) 0 100%/var(--l) var(--s) no-repeat,
+    linear-gradient(var(--c),var(--c)) 100% 100%/var(--s) var(--l) no-repeat,
+    linear-gradient(var(--c),var(--c)) 100% 100%/var(--l) var(--s) no-repeat;
+}
+.result-sticker.dragging { cursor:grabbing; opacity:.85; }
+/* Legacy character sticker (old tasks without deliverables) */
+.result-char-img {
+  position:absolute; bottom:-8vw; right:-2vw; width:40vw; max-width:160px;
+  height:auto; z-index:2; pointer-events:none;
+}
+/* Glassmorphism overlay for regenerating */
+.result-blur-overlay {
+  position:absolute; inset:0; z-index:5;
+  backdrop-filter:blur(11px); -webkit-backdrop-filter:blur(11px);
+  background:linear-gradient(135deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.42) 40%, rgba(255,255,255,0) 100%);
+  border-radius:inherit; display:none;
+}
+.result-blur-overlay.show { display:block; animation:blur-breathe 2.4s ease-in-out infinite; }
+/* Skeleton placeholder image */
+.skeleton-img {
+  width:100%; height:auto; display:block;
+  animation:skeleton-pulse 1.2s ease-in-out infinite;
+}
+@keyframes skeleton-pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+@keyframes blur-breathe {
+  0%,100% { backdrop-filter:blur(11px); -webkit-backdrop-filter:blur(11px); }
+  50% { backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); }
+}
+
+/* Date & time inside image */
+.result-date, .result-time {
+  position:absolute; bottom:2px; z-index:3;
+  font-family:'BitcountSingle', monospace;
+  font-size:14px; color:#FFD26B;
+}
+.result-date { left:8px; }
+.result-time { right:8px; }
+
+/* Name & text */
+.result-info {
+  display:flex; flex-direction:column; gap:6px; margin-top:22px;
+  align-items:flex-start; width:100%;
+}
+.result-name {
+  font-size:21px; font-weight:600; color:#423538;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+}
+@media (min-width:431px) { .result-name { font-size:18px; } }
+.result-text {
+  font-size:17px; color:#423538; line-height:1.5;
+  text-align:left; width:100%;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+}
+@media (min-width:431px) { .result-text { font-size:15px; } }
+/* Edit mode textarea */
+.result-edit-textarea {
+  width:100%; min-height:36px; padding:8px; border:none; border-radius:6px;
+  font-size:17px; color:#423538; line-height:1.5; font-family:inherit;
+  resize:none; background:#f5f5f5; outline:none; overflow:hidden;
+}
+.result-edit-counter {
+  font-size:13px; color:#bbb; text-align:right; margin-top:0.5vw;
+}
+@media (min-width:431px) { .result-edit-counter { font-size:11px; margin-top:2px; } }
+
+/* Action buttons with tape decoration */
+.result-actions {
+  width:100%; position:relative; margin-top:23px; min-height:86px;
+}
+.action-tape {
+  position:absolute; display:flex; align-items:center;
+  background-size:100% 100%; background-repeat:no-repeat;
+  background-color:transparent;
+  cursor:pointer; border:none; padding:0;
+  transition:opacity .2s;
+}
+.action-tape.disabled { opacity:.4; pointer-events:none; }
+.action-tape span {
+  font-size:16px; font-weight:600; color:rgba(0,0,0,.9);
+  position:relative; z-index:1; white-space:nowrap;
+}
+.tape-icon {
+  width:15px; height:15px; position:relative; z-index:1;
+  margin-right:6px; vertical-align:middle;
+}
+.tape-icon.spinning {
+  animation:icon-spin 2s linear infinite;
+}
+@keyframes icon-spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+@media (min-width:431px) { .action-tape span { font-size:14px; } }
+.tape-left {
+  left:-16px; top:0;
+  width:222px; height:55px;
+  background-image:url('./tape_left.png');
+  transform:rotate(-2.6deg);
+  justify-content:center; padding-left:30px;
+}
+.tape-right {
+  right:-16px; top:35px;
+  width:173px; height:52px;
+  background-image:url('./tape_right.png');
+  transform:rotate(-2.6deg);
+  justify-content:center; padding-left:16px;
+}
+
+/* Regenerate overlay */
+.regen-overlay {
+  display:none; position:fixed; inset:0; z-index:100;
+}
+.regen-overlay.show { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:3vw; }
+.regen-overlay-bg {
+  position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:0;
+}
+.regen-overlay-btn {
+  position:relative; border:none; background:transparent; cursor:pointer;
+  padding:0; z-index:1;
+}
+.regen-overlay-btn img {
+  width:60vw; max-width:240px; height:auto; display:block;
+}
+@media (min-width:431px) { .regen-overlay-btn img { width:240px; } }
+.regen-overlay-btn.disabled { opacity:0.7; cursor:not-allowed; }
+.regen-btn-image {
+  transform:rotate(2deg);
+}
+.regen-btn-text {
+  transform:rotate(-3deg);
+}
+
+/* Bottom row: finish centered, download to its right */
+.result-bottom {
+  position:relative;
+  display:flex; align-items:center; justify-content:center;
+  margin-top:31px; width:100%;
+}
+.btn-finish {
+  width:118px; height:48px; padding:0; border:5px solid #fff; border-radius:24px;
+  background:#ff88a0; color:#fff;
+  font-size:18px; font-weight:600; cursor:pointer;
+  box-shadow:1px 2px 2.5px rgba(0,0,0,.1);
+  display:flex; align-items:center; justify-content:center;
+  transition:opacity .2s;
+}
+.btn-finish:disabled { background:#ffc5d0; cursor:not-allowed; }
+.btn-download {
+  background:none; border:none; font-size:14px; font-weight:500;
+  color:rgba(0,0,0,.4); cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:1vw;
+  transition:opacity .2s;
+  margin-left:30px;
+}
+.result-bottom-spacer {
+  margin-right:30px;
+  visibility:hidden;
+}
+@media (min-width:431px) { .btn-download { font-size:12px; gap:1px; } }
+.btn-download .dl-icon { width:4.5vw; max-width:18px; }
+@media (min-width:431px) { .btn-download .dl-icon { width:18px; } }
+.btn-download.disabled { opacity:.2; pointer-events:none; }
+
+/* Image save overlay */
+.save-overlay {
+  position:fixed; inset:0; z-index:999;
+  background:rgba(0,0,0,.85);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:10vw 5vw; gap:4vw;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.save-overlay.show { opacity:1; pointer-events:auto; }
+.save-overlay img {
+  max-width:90%; max-height:70vh; object-fit:contain; border-radius:2vw;
+}
+.save-overlay p {
+  color:rgba(255,255,255,.7); font-size:15px; text-align:center;
+}
+@media (min-width:431px) { .save-overlay p { font-size:14px; } }
+
+/* Version nav arrows (image & text) — sit inside card padding */
+.ver-nav {
+  position: absolute;
+  width: 10px; height: 10px;
+  background: none; border: none;
+  cursor: pointer; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 6;
+}
+.ver-nav img { width: 10px; height: 10px; display: block; }
+.ver-nav-left { left: -16px; top: 50%; transform: translateY(-50%); }
+.ver-nav-right { right: -16px; top: 50%; transform: translateY(-50%); }
+.img-ver-row {
+  position: relative; width: 100%;
+}
+.text-ver-row {
+  position: relative; width: 100%;
+}
+
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+
+<img class="global-top-bg" src="../assets/top_stripes.png" alt="" style="position:fixed;top:0;left:0;width:100%;height:auto;pointer-events:none;z-index:999;opacity:0.5;">
+<div id="app">
+  <header class="header">
+    <button class="header-back" id="backBtn" type="button">‹</button>
+    <h1 id="headerTitle">相卡制作</h1>
+    <span class="header-right" id="headerRight">
+      <button class="crop-done-btn" id="cropDoneBtn" type="button" hidden>完成</button>
+    </span>
+  </header>
+
+  <!-- Step 1: Upload -->
+  <div class="body" id="stepUpload">
+    <div class="upload-area" id="uploadArea">
+      <img class="upload-border-img" src="./upload_border.png" alt="">
+      <div class="upload-content">
+        <img class="icon" src="./make_card_upload_image.png" alt="">
+        <span>上传1张照片</span>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" hidden>
+    <button class="btn-pink" id="uploadBtn" type="button">上传照片</button>
+  </div>
+
+  <!-- Step 2: Crop -->
+  <div class="body" id="stepCrop" hidden style="padding:0;background:transparent;flex-direction:column;">
+    <div class="crop-container" id="cropContainer">
+      <div class="crop-area">
+        <img class="crop-frame-img" src="./crop_frame.png" alt="">
+        <div class="crop-viewport" id="cropViewport">
+          <img id="cropImg" src="" alt="">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: Preview -->
+  <div class="body" id="stepPreview" hidden>
+    <div class="preview-section">
+      <img class="preview-img" id="previewImg" src="" alt="预览">
+      <div class="preview-btns">
+        <button class="btn-pink btn-make-card" id="makeCardBtn" type="button">制作相卡<img class="btn-arrow" src="./mingcute_right-fill.png" alt=""></button>
+        <button class="btn-text-gray" id="reuploadBtn" type="button">重新上传</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 4: Loading -->
+  <div class="body" id="stepLoading" hidden>
+    <div class="loading-section">
+      <div class="loading-img-wrap">
+        <img id="loadingImg" src="" alt="">
+        <div class="loading-blur-overlay"></div>
+      </div>
+      <button class="btn-pink" disabled style="margin-top:6vw;">制作中…</button>
+      <p class="loading-timer" id="loadingTimer">预计等待 1min 30s</p>
+    </div>
+  </div>
+
+  <!-- Step 5: Result -->
+  <div class="body" id="stepResult" hidden>
+    <div class="result-section">
+      <div class="result-card">
+        <div class="img-ver-row">
+          <button class="ver-nav ver-nav-left" id="imgVerPrev" type="button" hidden><img src="./arrow_left.png" alt=""></button>
+          <div class="result-img-wrap" id="resultImgWrap">
+            <img class="result-top-img" id="resultImg" src="" alt="结果">
+            <img class="result-sticker" id="resultSticker" src="" alt="">
+            <div class="sticker-select-frame" id="stickerSelectFrame" hidden></div>
+            <img class="result-char-img" id="resultCharImg" src="" alt="">
+            <div class="result-blur-overlay" id="resultBlurOverlay"></div>
+            <span class="result-date" id="resultDate"></span>
+            <span class="result-time" id="resultTime"></span>
+          </div>
+          <button class="ver-nav ver-nav-right" id="imgVerNext" type="button" hidden><img src="./arrow_right.png" alt=""></button>
+        </div>
+        <div class="result-info" id="resultInfo">
+          <p class="result-name" id="resultName"></p>
+          <div class="text-ver-row">
+            <button class="ver-nav ver-nav-left" id="textVerPrev" type="button" hidden><img src="./arrow_left.png" alt=""></button>
+            <p class="result-text" id="resultText"></p>
+            <button class="ver-nav ver-nav-right" id="textVerNext" type="button" hidden><img src="./arrow_right.png" alt=""></button>
+          </div>
+          <!-- Skeleton placeholder for regenerating text -->
+          <img id="resultSkeleton" class="skeleton-img" src="./skeleton_text.png" alt="" hidden>
+          <!-- Edit mode textarea -->
+          <div id="resultEditWrap" hidden style="width:100%">
+            <textarea class="result-edit-textarea" id="resultEditTextarea" maxlength="50" rows="1"></textarea>
+            <div class="result-edit-counter"><span id="editCharCount">0</span>/50</div>
+          </div>
+        </div>
+      </div>
+      <div class="result-actions" id="resultActions">
+        <button class="action-tape tape-left" type="button" id="regenerateBtn">
+          <img class="tape-icon" id="regenIcon" src="./icon_regen.png" alt=""><span id="regenerateBtnText">重新生成</span>
+        </button>
+        <button class="action-tape tape-right" type="button" id="editBtn"><img class="tape-icon" id="editIcon" src="./icon_edit.png" alt=""><span id="editBtnText">编辑</span></button>
+      </div>
+      <div class="result-bottom">
+        <div class="btn-download result-bottom-spacer"><img class="dl-icon" src="./download_icon.png" alt="">下载</div>
+        <button class="btn-finish" id="finishBtn" type="button">完成！</button>
+        <button class="btn-download" id="downloadBtn" type="button"><img class="dl-icon" src="./download_icon.png" alt="">下载</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Long-press save overlay -->
+<!-- Regenerate overlay (full screen) -->
+<div class="regen-overlay" id="regenOverlay">
+  <div class="regen-overlay-bg" id="regenOverlayBg"></div>
+  <button class="regen-overlay-btn regen-btn-image" type="button" id="regenImageBtn">
+    <img id="regenImageImg" src="./regen_image_0.png" alt="生成角色贴图">
+  </button>
+  <button class="regen-overlay-btn regen-btn-text" type="button" id="regenTextBtn">
+    <img id="regenTextImg" src="./regen_text_0.png" alt="生成文字">
+  </button>
+</div>
+
+<div class="save-overlay" id="saveOverlay">
+  <img id="saveOverlayImg" src="" alt="">
+  <p>长按图片保存到相册</p>
+</div>
+
+<canvas id="cropCanvas" hidden></canvas>
+
+<script>
+const API_HOSTS = {
+  production: 'https://backend.neurobo.net',
+  development: 'https://dev-backend-new.neurobo.net',
+};
+
+function getToken() { return localStorage.getItem('app_token') || ''; }
+function getBaseUrl() {
+  const env = localStorage.getItem('app_environment_type') || 'production';
+  return API_HOSTS[env] || API_HOSTS.production;
+}
+function getCharacterId() {
+  return new URLSearchParams(window.location.search).get('characterId') || '';
+}
+
+const steps = ['stepUpload', 'stepCrop', 'stepPreview', 'stepLoading', 'stepResult'];
+function showStep(id) {
+  steps.forEach(s => { document.getElementById(s).hidden = (s !== id); });
+  // Update header title + crop done button
+  const header = document.querySelector('.header');
+  if (id === 'stepCrop') {
+    document.getElementById('headerTitle').textContent = '裁剪';
+    document.getElementById('cropDoneBtn').hidden = false;
+    document.getElementById('app').style.background = '#454545';
+    header.style.background = 'transparent';
+    document.querySelector('.global-top-bg').style.display = 'none';
+    document.getElementById('headerTitle').style.color = '#fff';
+    document.getElementById('backBtn').style.color = '#fff';
+  } else {
+    document.getElementById('app').style.background = '';
+    document.querySelector('.global-top-bg').style.display = '';
+    document.getElementById('headerTitle').textContent = '相卡制作';
+    document.getElementById('cropDoneBtn').hidden = true;
+    header.style.background = '';
+    document.getElementById('headerTitle').style.color = '';
+    document.getElementById('backBtn').style.color = '';
+  }
+}
+
+let selectedFile = null;
+let croppedBlob = null;
+let croppedUrl = '';
+let cropObjectUrl = '';
+
+// Back button
+document.getElementById('backBtn').onclick = () => {
+  const current = steps.find(s => !document.getElementById(s).hidden);
+  if (current === 'stepCrop') { showStep('stepUpload'); return; }
+  if (current === 'stepPreview') { showStep('stepUpload'); return; }
+  if (current === 'stepResult') {
+    if (resultMode === 'editing') { setResultMode('result'); return; }
+    showStep('stepPreview'); return;
+  }
+  // Default: go back to main page
+  window.location.replace('../index.html');
+};
+
+// Step 1: Upload
+document.getElementById('uploadArea').onclick = () => document.getElementById('fileInput').click();
+document.getElementById('uploadBtn').onclick = () => document.getElementById('fileInput').click();
+
+document.getElementById('fileInput').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  selectedFile = file;
+  if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl);
+  cropObjectUrl = await prepareCropSourceUrl(file);
+  initCrop(cropObjectUrl);
+  showStep('stepCrop');
+};
+
+// ===== Crop with pan & pinch-zoom =====
+let cropBitmap = null; // ImageBitmap for export
+let cropState = { x: 0, y: 0, scale: 1 }; // image transform state
+
+async function prepareCropSourceUrl(file) {
+  const rawUrl = URL.createObjectURL(file);
+  const img = new Image();
+  img.decoding = 'async';
+  const loaded = new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+  });
+  img.src = rawUrl;
+  try {
+    await loaded;
+    const maxSide = 2200;
+    const longest = Math.max(img.naturalWidth, img.naturalHeight);
+    if (longest <= maxSide) return rawUrl;
+
+    const ratio = maxSide / longest;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * ratio);
+    canvas.height = Math.round(img.naturalHeight * ratio);
+    const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+    URL.revokeObjectURL(rawUrl);
+    return URL.createObjectURL(blob || file);
+  } catch (error) {
+    console.warn('[Crop] prepare source failed, using original file:', error);
+    return rawUrl;
+  }
+}
+
+async function initCrop(url) {
+  const img = document.getElementById('cropImg');
+  const vp = document.getElementById('cropViewport');
+  cropBitmap = null;
+  img.src = url;
+
+  img.onload = () => {
+    const vpSize = vp.offsetWidth; // square viewport size in CSS px
+    const natW = img.naturalWidth;
+    const natH = img.naturalHeight;
+
+    // Fit image so shortest side fills the viewport (cover)
+    const coverScale = vpSize / Math.min(natW, natH);
+    const dispW = natW * coverScale;
+    const dispH = natH * coverScale;
+
+    cropState = {
+      scale: coverScale,
+      minScale: coverScale,
+      x: (vpSize - dispW) / 2,
+      y: (vpSize - dispH) / 2,
+      natW, natH, vpSize
+    };
+    applyCropTransform();
+  };
+}
+
+function applyCropTransform() {
+  const img = document.getElementById('cropImg');
+  const { x, y, scale } = cropState;
+  img.style.width = cropState.natW + 'px';
+  img.style.height = cropState.natH + 'px';
+  img.style.transform = `matrix(${scale}, 0, 0, ${scale}, ${x}, ${y})`;
+}
+
+let cropRenderPending = false;
+function requestCropRender() {
+  if (cropRenderPending) return;
+  cropRenderPending = true;
+  requestAnimationFrame(() => {
+    cropRenderPending = false;
+    applyCropTransform();
+  });
+}
+
+// Clamp so image always covers the viewport (no empty edges)
+function clampCrop() {
+  const { natW, natH, vpSize } = cropState;
+  const w = natW * cropState.scale;
+  const h = natH * cropState.scale;
+  // Ensure scale doesn't go below cover
+  if (cropState.scale < cropState.minScale) cropState.scale = cropState.minScale;
+  // Max zoom: 5x of cover
+  if (cropState.scale > cropState.minScale * 5) cropState.scale = cropState.minScale * 5;
+
+  const ww = natW * cropState.scale;
+  const hh = natH * cropState.scale;
+  // x: image left edge must be <= 0, right edge must be >= vpSize
+  if (cropState.x > 0) cropState.x = 0;
+  if (cropState.x + ww < vpSize) cropState.x = vpSize - ww;
+  // y: same
+  if (cropState.y > 0) cropState.y = 0;
+  if (cropState.y + hh < vpSize) cropState.y = vpSize - hh;
+}
+
+// Touch handling
+const cropContainer = document.getElementById('cropContainer');
+const cropSurface = document.getElementById('cropViewport');
+let touchState = null;
+
+cropSurface.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    touchState = { type: 'pan', startX: t.clientX, startY: t.clientY, ox: cropState.x, oy: cropState.y };
+  } else if (e.touches.length === 2) {
+    const [a, b] = [e.touches[0], e.touches[1]];
+    const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const cx = (a.clientX + b.clientX) / 2;
+    const cy = (a.clientY + b.clientY) / 2;
+    touchState = { type: 'pinch', startDist: dist, startScale: cropState.scale, cx, cy, ox: cropState.x, oy: cropState.y };
+  }
+  e.preventDefault();
+}, { passive: false });
+
+cropSurface.addEventListener('touchmove', (e) => {
+  if (!touchState) return;
+  e.preventDefault();
+
+  if (touchState.type === 'pan' && e.touches.length === 1) {
+    const t = e.touches[0];
+    cropState.x = touchState.ox + (t.clientX - touchState.startX);
+    cropState.y = touchState.oy + (t.clientY - touchState.startY);
+    clampCrop();
+    requestCropRender();
+  } else if (touchState.type === 'pinch' && e.touches.length === 2) {
+    const [a, b] = [e.touches[0], e.touches[1]];
+    const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const ratio = dist / touchState.startDist;
+    const newScale = touchState.startScale * ratio;
+
+    // Zoom around pinch center
+    const vp = document.getElementById('cropViewport');
+    const rect = vp.getBoundingClientRect();
+    const cx = (a.clientX + b.clientX) / 2 - rect.left;
+    const cy = (a.clientY + b.clientY) / 2 - rect.top;
+
+    // Adjust position so the point under pinch center stays put
+    cropState.x = cx - (cx - touchState.ox) * (newScale / touchState.startScale);
+    cropState.y = cy - (cy - touchState.oy) * (newScale / touchState.startScale);
+    cropState.scale = newScale;
+    clampCrop();
+    requestCropRender();
+  }
+}, { passive: false });
+
+cropSurface.addEventListener('touchend', (e) => {
+  if (e.touches.length === 0) touchState = null;
+  else if (e.touches.length === 1 && touchState?.type === 'pinch') {
+    // Switch from pinch to pan
+    const t = e.touches[0];
+    touchState = { type: 'pan', startX: t.clientX, startY: t.clientY, ox: cropState.x, oy: cropState.y };
+  }
+});
+cropSurface.addEventListener('touchcancel', () => { touchState = null; });
+
+// Mouse drag for desktop testing
+let mouseDown = false;
+cropSurface.addEventListener('mousedown', (e) => {
+  mouseDown = true;
+  touchState = { type: 'pan', startX: e.clientX, startY: e.clientY, ox: cropState.x, oy: cropState.y };
+  e.preventDefault();
+});
+window.addEventListener('mousemove', (e) => {
+  if (!mouseDown || !touchState) return;
+  cropState.x = touchState.ox + (e.clientX - touchState.startX);
+  cropState.y = touchState.oy + (e.clientY - touchState.startY);
+  clampCrop();
+  requestCropRender();
+});
+window.addEventListener('mouseup', () => { mouseDown = false; touchState = null; });
+
+// Export crop
+let isFinishingCrop = false;
+async function finishCrop() {
+  if (isFinishingCrop) return;
+  isFinishingCrop = true;
+  const canvas = document.getElementById('cropCanvas');
+  const ctx = canvas.getContext('2d');
+  const { x, y, scale, natW, natH, vpSize } = cropState;
+
+  // Map viewport square back to source image coordinates
+  const srcX = -x / scale;
+  const srcY = -y / scale;
+  const srcSize = vpSize / scale;
+  const outSize = Math.min(Math.round(srcSize), 1200);
+
+  canvas.width = outSize;
+  canvas.height = outSize;
+
+  const source = cropBitmap || document.getElementById('cropImg');
+  ctx.drawImage(source, srcX, srcY, srcSize, srcSize, 0, 0, outSize, outSize);
+
+  canvas.toBlob((blob) => {
+    croppedBlob = blob;
+    croppedUrl = URL.createObjectURL(blob);
+    document.getElementById('previewImg').src = croppedUrl;
+    showStep('stepPreview');
+    isFinishingCrop = false;
+  }, 'image/jpeg', 0.9);
+}
+
+const cropDoneButton = document.getElementById('cropDoneBtn');
+cropDoneButton.addEventListener('touchstart', (e) => {
+  e.stopPropagation();
+}, { passive: true });
+cropDoneButton.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  finishCrop();
+}, { passive: false });
+cropDoneButton.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  finishCrop();
+});
+
+// Step 3: Preview
+document.getElementById('reuploadBtn').onclick = () => {
+  document.getElementById('fileInput').value = '';
+  showStep('stepUpload');
+};
+
+document.getElementById('makeCardBtn').onclick = async () => {
+  if (!croppedBlob) return;
+  const characterId = getCharacterId();
+  const token = getToken();
+  const baseUrl = getBaseUrl();
+
+  if (!characterId) { alert('缺少角色ID'); return; }
+  if (!token) { alert('未登录'); return; }
+
+  // Show loading with blurred image
+  document.getElementById('loadingImg').src = croppedUrl;
+  showStep('stepLoading');
+
+  const timerEl = document.getElementById('loadingTimer');
+  timerEl.textContent = '预计等待 1min 30s';
+  const timerInterval = null;
+
+  try {
+    // Submit task
+    const formData = new FormData();
+    formData.append('pic_raw', croppedBlob, 'photo.jpg');
+
+    const resp = await fetch(baseUrl + '/api/characters/' + encodeURIComponent(characterId) + '/filtered-generate', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      body: formData,
+    });
+
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => '');
+      let msg = '提交失败 ' + resp.status;
+      try { const d = JSON.parse(errText); msg = d.error || d.message || msg; } catch(e) {}
+      throw new Error(msg);
+    }
+
+    const data = await resp.json();
+    const taskId = data.task_id;
+    console.log('[Card] task submitted:', taskId);
+    // Store task status globally
+    sessionStorage.setItem('card_task_id', taskId);
+    sessionStorage.setItem('card_task_status', 'generating');
+    // Save preview image for resume
+    if (croppedUrl) {
+      try {
+        const c = document.createElement('canvas');
+        const img = document.getElementById('loadingImg');
+        c.width = 200; c.height = 200;
+        c.getContext('2d').drawImage(img, 0, 0, 200, 200);
+        sessionStorage.setItem('card_task_preview', c.toDataURL('image/jpeg', 0.5));
+      } catch(e) {}
+    }
+
+    // Poll for result
+    const result = await pollTask(baseUrl, token, taskId);
+    clearInterval(timerInterval);
+
+    if (result.status === 'done') {
+      showResult(result);
+    } else if (result.status === 'failed') {
+      throw new Error(result.error || '生成失败');
+    } else {
+      throw new Error('生成超时，请稍后重试');
+    }
+  } catch (err) {
+    clearInterval(timerInterval);
+    console.error('[Card] error:', err);
+    sessionStorage.removeItem('card_task_id');
+    sessionStorage.removeItem('card_task_status');
+    sessionStorage.removeItem('card_task_preview');
+    alert('制作失败: ' + err.message);
+    showStep('stepPreview');
+  }
+};
+
+async function pollTask(baseUrl, token, taskId) {
+  const maxAttempts = 90; // 7.5 minutes
+  const interval = 5000;
+  window._queueInfo = '';
+
+  for (let i = 0; i < maxAttempts; i++) {
+    await new Promise(r => setTimeout(r, interval));
+    try {
+      const resp = await fetch(baseUrl + '/api/characters/filtered-generate/tasks/' + encodeURIComponent(taskId), {
+        headers: { Authorization: 'Bearer ' + token },
+      });
+      if (!resp.ok) continue;
+      const task = await resp.json();
+      console.log('[Card] poll #%d status=%s queue=%s/%s est=%ss', i + 1, task.status,
+        task.queue_position, task.queue_length, task.estimated_wait_seconds);
+
+      // Update timer display with real API data
+      console.log('[Card] poll queue_position=%s queue_length=%s estimated_wait=%s status=%s',
+        task.queue_position, task.queue_length, task.estimated_wait_seconds, task.status);
+      const timerEl = document.getElementById('loadingTimer');
+      const isLoadingVisible = !document.getElementById('stepLoading').hidden;
+      console.log('[Card] timerEl exists=%s, loadingStep visible=%s', !!timerEl, isLoadingVisible);
+      if (timerEl) {
+        let timerText = '';
+        if (task.estimated_wait_seconds != null && task.estimated_wait_seconds > 0) {
+          const estMin = Math.floor(task.estimated_wait_seconds / 60);
+          const estSec = task.estimated_wait_seconds % 60;
+          let timeStr = estMin > 0 ? estMin + 'min ' + estSec + 's' : estSec + 's';
+          if (task.queue_position != null && task.queue_position > 0) {
+            timerText = '排队中（' + task.queue_position + '/' + task.queue_length + '）预计等待 ' + timeStr;
+          } else {
+            timerText = '预计等待 ' + timeStr;
+          }
+        } else if (task.queue_position != null && task.queue_position > 0) {
+          timerText = '排队中（' + task.queue_position + '/' + task.queue_length + '）';
+        } else if (task.status === 'pending') {
+          timerText = '排队中...';
+        } else if (task.status === 'generating' || task.status === 'running') {
+          timerText = '生成中...';
+        }
+        timerEl.textContent = timerText;
+        console.log('[Card] timer updated to:', timerText);
+      }
+
+      if (task.status === 'done' || task.status === 'failed') {
+        window._queueInfo = '';
+        return task;
+      }
+    } catch (e) {
+      console.warn('[Card] poll error:', e);
+    }
+  }
+  window._queueInfo = '';
+  return { status: 'timeout', error: '生成超时' };
+}
+
+// ===== Step 5: Result — state machine =====
+// States: 'result' | 'regenerating' | 'editing'
+let resultMode = 'result';
+// Sticker placement data (normalized 0~1)
+let stickerPlacement = null; // { left_top_norm:[x,y], size_norm:[w,h] }
+let hasDeliverables = false;
+
+// Version state (independent text & image switching)
+let textVersions = [];
+let imageVersions = [];
+let currentTextIdx = 0;
+let currentImageIdx = 0;
+
+function showResult(task) {
+  console.log('[Card] showResult called');
+  console.log('[Card] task.task_id:', task.task_id, 'task.id:', task.id);
+  console.log('[Card] task.text_versions:', JSON.stringify(task.text_versions));
+  console.log('[Card] task.image_versions:', JSON.stringify(task.image_versions));
+  console.log('[Card] task.text_regen_used:', task.text_regen_used, 'task.image_regen_used:', task.image_regen_used);
+
+  // Clear global task status — result is shown
+  sessionStorage.removeItem('card_task_id');
+  sessionStorage.removeItem('card_task_status');
+  sessionStorage.removeItem('card_task_preview');
+
+  // Store task
+  window._lastTask = task;
+
+  // Character name
+  document.getElementById('resultName').textContent = task.character_json?.['姓名'] || '';
+
+  // Date & time (from task created_at or current time)
+  const taskDate = task.created_at ? new Date(task.created_at) : new Date();
+  const pad = n => String(n).padStart(2, '0');
+  document.getElementById('resultDate').textContent =
+    taskDate.getFullYear() + '.' + pad(taskDate.getMonth() + 1) + '.' + pad(taskDate.getDate());
+  document.getElementById('resultTime').textContent =
+    pad(taskDate.getHours()) + ':' + pad(taskDate.getMinutes());
+
+  // Parse version arrays (backward compatible)
+  textVersions = task.text_versions || [
+    { id: 'legacy-text-initial', source: 'initial', text: task.text || task.content_output?.generated_text || '' }
+  ];
+  imageVersions = task.image_versions || [
+    { id: 'legacy-image-initial', source: 'initial',
+      result_image_url: task.result_image_url || task.scene_image_url || '',
+      deliverables: task.deliverables,
+      summary: task.summary }
+  ];
+
+  // Default to latest version
+  currentTextIdx = textVersions.length - 1;
+  currentImageIdx = imageVersions.length - 1;
+
+  // Regen usage from API
+  regenTextUsed = task.text_regen_used || 0;
+  regenImageUsed = task.image_regen_used || 0;
+  updateRegenButtons();
+
+  // Render
+  renderImageVersion(currentImageIdx);
+  renderTextVersion(currentTextIdx);
+  updateVerArrows();
+
+  // Reset to result mode
+  setResultMode('result');
+  showStep('stepResult');
+}
+
+function renderImageVersion(idx) {
+  currentImageIdx = idx;
+  const imageVer = imageVersions[idx];
+  console.log('[Card] renderImageVersion idx:', idx, '/', imageVersions.length, 'id:', imageVer.id);
+
+  const resultImg = document.getElementById('resultImg');
+  const sticker = document.getElementById('resultSticker');
+  const charImg = document.getElementById('resultCharImg');
+
+  const dlv = imageVer.deliverables;
+  if (dlv && dlv.sceneImageUrl && dlv.stickerImageUrl) {
+    hasDeliverables = true;
+    resultImg.src = dlv.sceneImageUrl;
+    sticker.src = dlv.stickerImageUrl;
+    sticker.style.display = 'block';
+    charImg.style.display = 'none';
+
+    const pl = dlv.stickerPayload?.placement;
+    stickerPlacement = pl && pl.left_top_norm && pl.size_norm
+      ? { left_top_norm: pl.left_top_norm, size_norm: pl.size_norm }
+      : { left_top_norm: [0.55, 0.55], size_norm: [0.4, 0.4] };
+
+    if (resultImg.complete && resultImg.naturalWidth) applyStickerPlacement();
+    else resultImg.onload = () => applyStickerPlacement();
+  } else {
+    hasDeliverables = false;
+    resultImg.src = imageVer.result_image_url || '';
+    sticker.style.display = 'none';
+    stickerPlacement = null;
+
+    const task = window._lastTask;
+    const stickerUrl = task?.character_sticker_url || task?.chibi_image_url || '';
+    if (stickerUrl) {
+      charImg.src = stickerUrl;
+      charImg.style.display = 'block';
+    } else {
+      charImg.style.display = 'none';
+    }
+  }
+  updateVerArrows();
+}
+
+function renderTextVersion(idx) {
+  currentTextIdx = idx;
+  const textVer = textVersions[idx];
+  console.log('[Card] renderTextVersion idx:', idx, '/', textVersions.length, 'text:', textVer.text?.substring(0, 30));
+  document.getElementById('resultText').textContent = textVer.text || '';
+  updateVerArrows();
+}
+
+function updateVerArrows() {
+  // Image arrows: hide if only 1 version, otherwise show/hide based on position
+  const hasMultiImg = imageVersions.length > 1;
+  document.getElementById('imgVerPrev').hidden = !hasMultiImg || currentImageIdx === 0;
+  document.getElementById('imgVerNext').hidden = !hasMultiImg || currentImageIdx === imageVersions.length - 1;
+
+  // Text arrows: hide if only 1 version, otherwise show/hide based on position
+  const hasMultiText = textVersions.length > 1;
+  document.getElementById('textVerPrev').hidden = !hasMultiText || currentTextIdx === 0;
+  document.getElementById('textVerNext').hidden = !hasMultiText || currentTextIdx === textVersions.length - 1;
+}
+
+function applyStickerPlacement() {
+  if (!stickerPlacement) return;
+  const wrap = document.getElementById('resultImgWrap');
+  const sticker = document.getElementById('resultSticker');
+  const W = wrap.offsetWidth;
+  const H = wrap.offsetHeight;
+  const [nx, ny] = stickerPlacement.left_top_norm;
+  const [nw, nh] = stickerPlacement.size_norm;
+  const sw = nw * W;
+  const sh = nh * H;
+  sticker.style.left = (nx * W) + 'px';
+  sticker.style.top = (ny * H) + 'px';
+  sticker.style.width = sw + 'px';
+  sticker.style.height = sh + 'px';
+  // Store initial dimensions for pinch-zoom reference
+  sticker.dataset.initWidth = sw;
+  sticker.dataset.initHeight = sh;
+  stickerScale = 1;
+  syncSelectFrame();
+}
+
+// Re-apply on resize
+window.addEventListener('resize', () => {
+  if (!document.getElementById('stepResult').hidden && hasDeliverables) {
+    applyStickerPlacement();
+  }
+});
+
+function setResultMode(mode) {
+  resultMode = mode;
+  const blurOverlay = document.getElementById('resultBlurOverlay');
+  const textEl = document.getElementById('resultText');
+  const skeleton = document.getElementById('resultSkeleton');
+  const editWrap = document.getElementById('resultEditWrap');
+  const regenBtn = document.getElementById('regenerateBtn');
+  const regenBtnText = document.getElementById('regenerateBtnText');
+  const editBtn = document.getElementById('editBtn');
+  const editBtnText = document.getElementById('editBtnText');
+  const finishBtn = document.getElementById('finishBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const sticker = document.getElementById('resultSticker');
+  const imgWrap = document.getElementById('resultImgWrap');
+  const regenOverlay = document.getElementById('regenOverlay');
+
+  // Close regen overlay
+  regenOverlay.classList.remove('show');
+
+  if (mode === 'result') {
+    blurOverlay.classList.remove('show');
+    textEl.hidden = false;
+    skeleton.hidden = true;
+    editWrap.hidden = true;
+    regenBtn.style.display = '';
+    regenBtnText.textContent = '重新生成';
+    document.getElementById('regenIcon').src = './icon_regen.png';
+    document.getElementById('regenIcon').classList.remove('spinning');
+    document.getElementById('regenIcon').hidden = false;
+    updateRegenButtons(); // re-check if should be disabled
+    editBtn.classList.remove('disabled');
+    editBtnText.textContent = '编辑';
+    document.getElementById('editIcon').hidden = false;
+    finishBtn.disabled = false;
+    finishBtn.textContent = '完成！';
+    finishBtn.style.width = '118px';
+    downloadBtn.classList.remove('disabled');
+    sticker.classList.remove('draggable');
+    imgWrap.classList.remove('editing');
+    document.getElementById('stickerSelectFrame').hidden = true;
+    updateVerArrows();
+  } else if (mode === 'regenerating-text') {
+    // Regenerating text: image stays normal, text shows skeleton
+    blurOverlay.classList.remove('show');
+    textEl.hidden = true;
+    skeleton.hidden = false;
+    editWrap.hidden = true;
+    regenBtn.classList.remove('disabled');
+    regenBtnText.textContent = '生成中…';
+    document.getElementById('regenIcon').classList.add('spinning');
+    editBtn.classList.add('disabled');
+    finishBtn.disabled = true;
+    finishBtn.textContent = '制作中…';
+    finishBtn.style.width = '132px';
+    downloadBtn.classList.add('disabled');
+    sticker.classList.remove('draggable');
+    imgWrap.classList.remove('editing');
+    document.getElementById('stickerSelectFrame').hidden = true;
+    // Hide all arrows during regeneration
+    document.getElementById('imgVerPrev').hidden = true;
+    document.getElementById('imgVerNext').hidden = true;
+    document.getElementById('textVerPrev').hidden = true;
+    document.getElementById('textVerNext').hidden = true;
+  } else if (mode === 'regenerating-image') {
+    // Regenerating image: image shows blur, text stays as-is
+    blurOverlay.classList.add('show');
+    textEl.hidden = false;
+    skeleton.hidden = true;
+    editWrap.hidden = true;
+    regenBtn.classList.remove('disabled');
+    regenBtnText.textContent = '生成中…';
+    document.getElementById('regenIcon').classList.add('spinning');
+    editBtn.classList.add('disabled');
+    finishBtn.disabled = true;
+    finishBtn.textContent = '制作中…';
+    finishBtn.style.width = '132px';
+    downloadBtn.classList.add('disabled');
+    sticker.classList.remove('draggable');
+    imgWrap.classList.remove('editing');
+    document.getElementById('stickerSelectFrame').hidden = true;
+    // Hide all arrows during regeneration
+    document.getElementById('imgVerPrev').hidden = true;
+    document.getElementById('imgVerNext').hidden = true;
+    document.getElementById('textVerPrev').hidden = true;
+    document.getElementById('textVerNext').hidden = true;
+  } else if (mode === 'editing') {
+    blurOverlay.classList.remove('show');
+    textEl.hidden = true;
+    skeleton.hidden = true;
+    editWrap.hidden = false;
+    const ta = document.getElementById('resultEditTextarea');
+    ta.value = document.getElementById('resultText').textContent;
+    document.getElementById('editCharCount').textContent = ta.value.length;
+    autoResizeTextarea(ta);
+    regenBtnText.textContent = '';
+    document.getElementById('regenIcon').hidden = true;
+    editBtnText.textContent = '保存并退出编辑';
+    document.getElementById('editIcon').src = './icon_save.png';
+    document.getElementById('editIcon').hidden = false;
+    editBtn.classList.remove('disabled');
+    finishBtn.disabled = true;
+    finishBtn.textContent = '编辑中';
+    finishBtn.style.width = '132px';
+    downloadBtn.classList.add('disabled');
+    if (hasDeliverables) {
+      sticker.classList.add('draggable');
+      imgWrap.classList.add('editing');
+      document.getElementById('stickerSelectFrame').hidden = false;
+      syncSelectFrame();
+    }
+    // Hide all arrows in edit mode
+    document.getElementById('imgVerPrev').hidden = true;
+    document.getElementById('imgVerNext').hidden = true;
+    document.getElementById('textVerPrev').hidden = true;
+    document.getElementById('textVerNext').hidden = true;
+  }
+}
+
+// Edit textarea counter + auto-resize
+function autoResizeTextarea(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 'px';
+}
+document.getElementById('resultEditTextarea').addEventListener('input', (e) => {
+  document.getElementById('editCharCount').textContent = e.target.value.length;
+  autoResizeTextarea(e.target);
+});
+
+// ===== Version arrow events =====
+document.getElementById('imgVerPrev').onclick = () => {
+  if (currentImageIdx > 0) renderImageVersion(currentImageIdx - 1);
+};
+document.getElementById('imgVerNext').onclick = () => {
+  if (currentImageIdx < imageVersions.length - 1) renderImageVersion(currentImageIdx + 1);
+};
+document.getElementById('textVerPrev').onclick = () => {
+  if (currentTextIdx > 0) renderTextVersion(currentTextIdx - 1);
+};
+document.getElementById('textVerNext').onclick = () => {
+  if (currentTextIdx < textVersions.length - 1) renderTextVersion(currentTextIdx + 1);
+};
+
+// Track regen usage (0 = not used yet, 1 = used)
+let regenTextUsed = 0;
+let regenImageUsed = 0;
+
+function updateRegenButtons() {
+  const textBtn = document.getElementById('regenTextBtn');
+  const imageBtn = document.getElementById('regenImageBtn');
+  // 0/1 = 未使用(可点), 1/1 = 已使用(禁用)
+  document.getElementById('regenTextImg').src = regenTextUsed > 0 ? './regen_text_1.png' : './regen_text_0.png';
+  document.getElementById('regenImageImg').src = regenImageUsed > 0 ? './regen_image_1.png' : './regen_image_0.png';
+  textBtn.classList.toggle('disabled', regenTextUsed > 0);
+  imageBtn.classList.toggle('disabled', regenImageUsed > 0);
+
+  // Both used up → disable the main regenerate button
+  const regenBtn = document.getElementById('regenerateBtn');
+  if (regenTextUsed > 0 && regenImageUsed > 0) {
+    regenBtn.classList.add('disabled');
+  } else {
+    regenBtn.classList.remove('disabled');
+  }
+}
+
+// ===== Regenerate overlay =====
+document.getElementById('regenerateBtn').onclick = (e) => {
+  console.log('[Card] regenerateBtn clicked, resultMode:', resultMode);
+  if (resultMode.startsWith('regenerating')) return;
+  const overlay = document.getElementById('regenOverlay');
+  overlay.classList.toggle('show');
+  console.log('[Card] regenOverlay show:', overlay.classList.contains('show'));
+  e.stopPropagation();
+};
+// Click background to dismiss
+document.getElementById('regenOverlayBg').onclick = () => {
+  document.getElementById('regenOverlay').classList.remove('show');
+};
+
+document.getElementById('regenTextBtn').onclick = (e) => {
+  e.stopPropagation();
+  console.log('[Card] regenTextBtn clicked, disabled:', e.currentTarget.classList.contains('disabled'), 'regenTextUsed:', regenTextUsed);
+  if (e.currentTarget.classList.contains('disabled')) return;
+  regenerate('text');
+};
+document.getElementById('regenImageBtn').onclick = (e) => {
+  e.stopPropagation();
+  console.log('[Card] regenImageBtn clicked, disabled:', e.currentTarget.classList.contains('disabled'), 'regenImageUsed:', regenImageUsed);
+  if (e.currentTarget.classList.contains('disabled')) return;
+  regenerate('image');
+};
+
+async function regenerate(type) {
+  const task = window._lastTask;
+  console.log('[Card] regenerate called, type:', type, 'task:', task);
+  if (!task) { console.warn('[Card] no task found'); return; }
+  const taskId = task.task_id || task.id;
+  console.log('[Card] taskId:', taskId);
+  if (!taskId) { console.warn('[Card] no taskId found'); return; }
+
+  document.getElementById('regenOverlay').classList.remove('show');
+  if (type === 'text') regenTextUsed++;
+  else regenImageUsed++;
+  updateRegenButtons();
+  setResultMode(type === 'text' ? 'regenerating-text' : 'regenerating-image');
+
+  const baseUrl = getBaseUrl();
+  const token = getToken();
+  const endpoint = type === 'text' ? 'regenerate-text' : 'regenerate-image';
+  const url = baseUrl + '/api/characters/filtered-generate/tasks/' + encodeURIComponent(taskId) + '/' + endpoint;
+  console.log('[Card] regenerate POST url:', url);
+
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    console.log('[Card] regenerate response status:', resp.status);
+    const respText = await resp.text();
+    console.log('[Card] regenerate response body:', respText);
+
+    if (!resp.ok) {
+      let msg = '重新生成失败 ' + resp.status;
+      try { const d = JSON.parse(respText); msg = d.error || d.message || msg; } catch(e) {}
+      throw new Error(msg);
+    }
+
+    let respData;
+    try { respData = JSON.parse(respText); } catch(e) {}
+    console.log('[Card] regenerate parsed response:', respData);
+
+    // Poll for completion
+    const result = await pollTask(baseUrl, token, taskId);
+    console.log('[Card] regenerate poll result:', JSON.stringify(result).substring(0, 500));
+    console.log('[Card] text_versions:', result.text_versions);
+    console.log('[Card] image_versions:', result.image_versions);
+
+    if (result.status === 'done') {
+      showResult(result);
+    } else if (result.status === 'failed') {
+      throw new Error(result.error || '生成失败');
+    } else {
+      throw new Error('生成超时，请稍后重试');
+    }
+  } catch (err) {
+    console.error('[Card] regenerate error:', err);
+    alert('重新生成失败: ' + err.message);
+    setResultMode('result');
+  }
+}
+
+// ===== Edit mode =====
+document.getElementById('editBtn').onclick = async () => {
+  if (resultMode === 'editing') {
+    // Save and exit
+    await saveEdit();
+  } else if (resultMode === 'result') {
+    setResultMode('editing');
+  }
+};
+
+async function saveEdit() {
+  const task = window._lastTask;
+  if (!task) return;
+  const taskId = task.task_id || task.id;
+  if (!taskId) return;
+
+  // Immediately disable sticker interaction to prevent accidental drag
+  const stickerEl = document.getElementById('resultSticker');
+  if (stickerEl) stickerEl.classList.remove('draggable');
+  const imgWrapEl = document.getElementById('resultImageWrap');
+  if (imgWrapEl) imgWrapEl.classList.remove('editing');
+  document.getElementById('stickerSelectFrame').hidden = true;
+
+  const baseUrl = getBaseUrl();
+  const token = getToken();
+  const newText = document.getElementById('resultEditTextarea').value.trim();
+
+  try {
+    // 1. Save text
+    const textResp = await fetch(
+      baseUrl + '/api/characters/filtered-generate/tasks/' + encodeURIComponent(taskId) + '/text',
+      {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: newText }),
+      }
+    );
+    if (!textResp.ok) {
+      throw new Error('保存文字失败 ' + textResp.status);
+    }
+
+    // 2. Composite and save image (deliverables mode only)
+    if (hasDeliverables) {
+      const compositeBlob = await compositeImage();
+      if (compositeBlob) {
+        const formData = new FormData();
+        formData.append('pic_raw', compositeBlob, 'composite.png');
+        const imgResp = await fetch(
+          baseUrl + '/api/characters/filtered-generate/tasks/' + encodeURIComponent(taskId) + '/image',
+          {
+            method: 'PATCH',
+            headers: { Authorization: 'Bearer ' + token },
+            body: formData,
+          }
+        );
+        if (!imgResp.ok) {
+          console.warn('[Card] image save failed:', imgResp.status);
+        }
+      }
+    }
+
+    // 3. Go to card list
+    const characterId = getCharacterId();
+    if (characterId) {
+      window.location.replace('../card-list/index.html?characterId=' + encodeURIComponent(characterId));
+    } else {
+      window.location.replace('../index.html');
+    }
+  } catch (err) {
+    console.error('[Card] save error:', err);
+    alert('保存失败: ' + err.message);
+  }
+}
+
+// Load image as bitmap via proxy (avoids CORS taint)
+async function loadImageBitmap(url) {
+  const proxyUrl = url.startsWith('http') ? '/proxy-s3?url=' + encodeURIComponent(url) : url;
+  const resp = await fetch(proxyUrl);
+  const blob = await resp.blob();
+  return createImageBitmap(blob);
+}
+
+// Canvas compositing: scene + sticker → blob
+async function compositeImage() {
+  const sceneImg = document.getElementById('resultImg');
+  const stickerImg = document.getElementById('resultSticker');
+  if (!sceneImg.src || !stickerImg.src) return null;
+
+  // Fetch via proxy to avoid CORS taint
+  const [sceneBmp, stickerBmp] = await Promise.all([
+    loadImageBitmap(sceneImg.src),
+    loadImageBitmap(stickerImg.src),
+  ]);
+
+  const canvas = document.createElement('canvas');
+  const natW = sceneBmp.width;
+  const natH = sceneBmp.height;
+  canvas.width = natW;
+  canvas.height = natH;
+  const ctx = canvas.getContext('2d');
+
+  // Draw scene
+  ctx.drawImage(sceneBmp, 0, 0, natW, natH);
+
+  // Calculate sticker position from current DOM position (reflects drag)
+  const wrap = document.getElementById('resultImgWrap');
+  const displayW = wrap.offsetWidth;
+  const displayH = wrap.offsetHeight;
+  const stickerLeft = parseFloat(stickerImg.style.left) || 0;
+  const stickerTop = parseFloat(stickerImg.style.top) || 0;
+  const stickerW = parseFloat(stickerImg.style.width) || stickerImg.offsetWidth;
+  const stickerH = parseFloat(stickerImg.style.height) || stickerImg.offsetHeight;
+
+  // Map display coords → natural coords
+  const scaleX = natW / displayW;
+  const scaleY = natH / displayH;
+  const sx = stickerLeft * scaleX;
+  const sy = stickerTop * scaleY;
+  const sw = stickerW * scaleX;
+  const sh = stickerH * scaleY;
+
+  ctx.drawImage(stickerBmp, sx, sy, sw, sh);
+
+  sceneBmp.close();
+  stickerBmp.close();
+
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+}
+
+// ===== Sticker drag + pinch-zoom =====
+let stickerTouch = null;
+let stickerScale = 1; // current scale relative to initial size
+const stickerEl = document.getElementById('resultSticker');
+const imgWrapEl = document.getElementById('resultImgWrap');
+
+// Listen on the whole image wrap area, not just sticker
+imgWrapEl.addEventListener('touchstart', (e) => {
+  if (!stickerEl.classList.contains('draggable')) return;
+  e.preventDefault();
+
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    stickerTouch = {
+      type: 'pan',
+      startX: t.clientX, startY: t.clientY,
+      origLeft: parseFloat(stickerEl.style.left) || 0,
+      origTop: parseFloat(stickerEl.style.top) || 0,
+    };
+  } else if (e.touches.length === 2) {
+    const [a, b] = [e.touches[0], e.touches[1]];
+    stickerTouch = {
+      type: 'pinch',
+      startDist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+      startScale: stickerScale,
+      origLeft: parseFloat(stickerEl.style.left) || 0,
+      origTop: parseFloat(stickerEl.style.top) || 0,
+      startCX: (a.clientX + b.clientX) / 2,
+      startCY: (a.clientY + b.clientY) / 2,
+    };
+  }
+}, { passive: false });
+
+imgWrapEl.addEventListener('touchmove', (e) => {
+  if (!stickerTouch || !stickerEl.classList.contains('draggable')) return;
+  e.preventDefault();
+
+  const wrap = imgWrapEl;
+
+  if (stickerTouch.type === 'pan' && e.touches.length === 1) {
+    const t = e.touches[0];
+    const dx = t.clientX - stickerTouch.startX;
+    const dy = t.clientY - stickerTouch.startY;
+    let newLeft = stickerTouch.origLeft + dx;
+    let newTop = stickerTouch.origTop + dy;
+
+    // Clamp: sticker center stays within image
+    const halfW = stickerEl.offsetWidth / 2;
+    const halfH = stickerEl.offsetHeight / 2;
+    newLeft = Math.max(-halfW, Math.min(newLeft, wrap.offsetWidth - halfW));
+    newTop = Math.max(-halfH, Math.min(newTop, wrap.offsetHeight - halfH));
+
+    stickerEl.style.left = newLeft + 'px';
+    stickerEl.style.top = newTop + 'px';
+    syncSelectFrame();
+
+  } else if (stickerTouch.type === 'pinch' && e.touches.length === 2) {
+    const [a, b] = [e.touches[0], e.touches[1]];
+    const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const ratio = dist / stickerTouch.startDist;
+    let newScale = stickerTouch.startScale * ratio;
+
+    // Clamp: min 0.3x, max = 50% of image area width / initial sticker width
+    const initW = parseFloat(stickerEl.dataset.initWidth) || stickerEl.offsetWidth / stickerScale;
+    const maxScale = (wrap.offsetWidth * 0.75) / initW;
+    newScale = Math.max(0.3, Math.min(newScale, maxScale));
+
+    stickerScale = newScale;
+    const newW = initW * newScale;
+    const newH = (parseFloat(stickerEl.dataset.initHeight) || stickerEl.offsetHeight / stickerTouch.startScale) * newScale;
+    stickerEl.style.width = newW + 'px';
+    stickerEl.style.height = newH + 'px';
+    syncSelectFrame();
+  }
+}, { passive: false });
+
+imgWrapEl.addEventListener('touchend', (e) => {
+  if (e.touches.length === 0) {
+    stickerTouch = null;
+    updateStickerPlacementFromDOM();
+  } else if (e.touches.length === 1 && stickerTouch?.type === 'pinch') {
+    // Switch from pinch to pan
+    const t = e.touches[0];
+    stickerTouch = {
+      type: 'pan',
+      startX: t.clientX, startY: t.clientY,
+      origLeft: parseFloat(stickerEl.style.left) || 0,
+      origTop: parseFloat(stickerEl.style.top) || 0,
+    };
+  }
+});
+
+// Mouse drag for desktop
+let stickerMouseDown = false;
+imgWrapEl.addEventListener('mousedown', (e) => {
+  if (!stickerEl.classList.contains('draggable')) return;
+  e.preventDefault();
+  stickerMouseDown = true;
+  stickerTouch = {
+    type: 'pan',
+    startX: e.clientX, startY: e.clientY,
+    origLeft: parseFloat(stickerEl.style.left) || 0,
+    origTop: parseFloat(stickerEl.style.top) || 0,
+  };
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (!stickerMouseDown || !stickerTouch || !stickerEl.classList.contains('draggable')) return;
+  const dx = e.clientX - stickerTouch.startX;
+  const dy = e.clientY - stickerTouch.startY;
+  let newLeft = stickerTouch.origLeft + dx;
+  let newTop = stickerTouch.origTop + dy;
+  const wrap = imgWrapEl;
+  const halfW = stickerEl.offsetWidth / 2;
+  const halfH = stickerEl.offsetHeight / 2;
+  newLeft = Math.max(-halfW, Math.min(newLeft, wrap.offsetWidth - halfW));
+  newTop = Math.max(-halfH, Math.min(newTop, wrap.offsetHeight - halfH));
+  stickerEl.style.left = newLeft + 'px';
+  stickerEl.style.top = newTop + 'px';
+  syncSelectFrame();
+});
+
+window.addEventListener('mouseup', () => {
+  if (stickerMouseDown) {
+    stickerMouseDown = false;
+    stickerTouch = null;
+    updateStickerPlacementFromDOM();
+  }
+});
+
+function updateStickerPlacementFromDOM() {
+  if (!stickerPlacement) return;
+  const wrap = document.getElementById('resultImgWrap');
+  const W = wrap.offsetWidth;
+  const H = wrap.offsetHeight;
+  stickerPlacement.left_top_norm = [
+    parseFloat(stickerEl.style.left) / W,
+    parseFloat(stickerEl.style.top) / H,
+  ];
+}
+
+// Sync selection frame to sticker position/size
+function syncSelectFrame() {
+  const frame = document.getElementById('stickerSelectFrame');
+  if (frame.hidden) return;
+  const s = stickerEl;
+  const pad = 4; // extra padding around sticker
+  frame.style.left = (parseFloat(s.style.left) || 0) - pad + 'px';
+  frame.style.top = (parseFloat(s.style.top) || 0) - pad + 'px';
+  frame.style.width = (parseFloat(s.style.width) || s.offsetWidth) + pad * 2 + 'px';
+  frame.style.height = (parseFloat(s.style.height) || s.offsetHeight) + pad * 2 + 'px';
+}
+
+// ===== Download (composites in deliverables mode) =====
+function isWeChat() { return /micromessenger/i.test(navigator.userAgent); }
+function isMobile() { return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent); }
+const saveOverlay = document.getElementById('saveOverlay');
+const saveOverlayImg = document.getElementById('saveOverlayImg');
+saveOverlay.addEventListener('click', () => saveOverlay.classList.remove('show'));
+
+document.getElementById('downloadBtn').onclick = async () => {
+  if (resultMode !== 'result') return;
+
+  try {
+    // Get current displayed version data
+    const curText = document.getElementById('resultText').textContent;
+    const curName = document.getElementById('resultName').textContent;
+    const curDate = document.getElementById('resultDate').textContent;
+    const curTime = document.getElementById('resultTime').textContent;
+    console.log('[Card] download: name=%s text=%s', curName, curText.substring(0, 30));
+
+    // Load scene image via proxy
+    const sceneSrc = document.getElementById('resultImg').src;
+    const sceneBmp = await loadImageBitmap(sceneSrc);
+
+    // Load sticker if deliverables
+    let stickerBmp = null;
+    if (hasDeliverables) {
+      const stickerSrc = document.getElementById('resultSticker').src;
+      stickerBmp = await loadImageBitmap(stickerSrc);
+    }
+
+    // Canvas setup — card style
+    const imgSize = 920; // image area
+    const padding = 46;  // left+right padding
+    const cardW = imgSize + padding * 2;
+    const nameH = 42;
+    const textLineH = 34;
+    const dateH = 28;
+    const gapImgName = 44; // 22px * 2 (retina)
+    const gapNameText = 12; // 6px * 2
+    const bottomPad = 52;  // 26px * 2
+
+    // Measure text lines
+    const tempCanvas = document.createElement('canvas');
+    const tempCtx = tempCanvas.getContext('2d');
+    tempCtx.font = '600 34px -apple-system, PingFang SC, sans-serif';
+    const maxTextW = imgSize;
+    const textLines = wrapText(tempCtx, curText, maxTextW);
+    const textBlockH = textLines.length * textLineH;
+
+    const cardH = padding + imgSize + gapImgName + nameH + gapNameText + textBlockH + bottomPad;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = cardW;
+    canvas.height = cardH;
+    const ctx = canvas.getContext('2d');
+
+    // Card background
+    ctx.fillStyle = '#fcfcfc';
+    roundRect(ctx, 0, 0, cardW, cardH, 18);
+    ctx.fill();
+
+    // Draw scene image
+    ctx.save();
+    roundRect(ctx, padding, padding, imgSize, imgSize, 8);
+    ctx.clip();
+    ctx.drawImage(sceneBmp, padding, padding, imgSize, imgSize);
+    ctx.restore();
+
+    // Draw sticker
+    if (stickerBmp && stickerPlacement) {
+      const [nx, ny] = stickerPlacement.left_top_norm;
+      const [nw, nh] = stickerPlacement.size_norm;
+      ctx.drawImage(stickerBmp,
+        padding + nx * imgSize, padding + ny * imgSize,
+        nw * imgSize, nh * imgSize);
+      stickerBmp.close();
+    }
+
+    // Draw date & time on image
+    ctx.font = '28px BitcountSingle, monospace';
+    ctx.fillStyle = '#FFD26B';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(curDate, padding + 16, padding + imgSize - 16);
+    ctx.textAlign = 'right';
+    ctx.fillText(curTime, padding + imgSize - 16, padding + imgSize - 16);
+    ctx.textAlign = 'left';
+
+    // Draw name
+    let y = padding + imgSize + gapImgName;
+    ctx.font = '600 42px -apple-system, PingFang SC, sans-serif';
+    ctx.fillStyle = '#423538';
+    ctx.textBaseline = 'top';
+    ctx.fillText(curName, padding, y);
+
+    // Draw text lines
+    y += nameH + gapNameText;
+    ctx.font = '34px -apple-system, PingFang SC, sans-serif';
+    ctx.fillStyle = '#423538';
+    textLines.forEach(line => {
+      ctx.fillText(line, padding, y);
+      y += textLineH;
+    });
+
+    sceneBmp.close();
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return;
+
+    if (isMobile()) {
+      const url = URL.createObjectURL(blob);
+      saveOverlayImg.src = url;
+      saveOverlay.classList.add('show');
+      return;
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'card_' + Date.now() + '.png';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    console.error('[Card] download error:', e);
+    const img = document.getElementById('resultImg');
+    saveOverlayImg.src = img.src;
+    saveOverlay.classList.add('show');
+  }
+};
+
+// Helper: wrap text into lines
+function wrapText(ctx, text, maxWidth) {
+  const lines = [];
+  let line = '';
+  for (const ch of text) {
+    const test = line + ch;
+    if (ctx.measureText(test).width > maxWidth) {
+      lines.push(line);
+      line = ch;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+
+// Helper: rounded rect path
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// ===== Finish button =====
+document.getElementById('finishBtn').onclick = async () => {
+  if (resultMode !== 'result') return;
+  const task = window._lastTask;
+  const selText = textVersions[currentTextIdx];
+  const selImage = imageVersions[currentImageIdx];
+
+  console.log('[Card] finalize: textIdx=%d imageIdx=%d', currentTextIdx, currentImageIdx);
+  console.log('[Card] finalize: textVer=%s imageVer=%s', selText?.id, selImage?.id);
+
+  // Call finalize API
+  if (task && selText && selImage && selText.id && selImage.id) {
+    const taskId = task.task_id || task.id;
+    try {
+      const resp = await fetch(getBaseUrl() + '/api/characters/filtered-generate/tasks/' +
+        encodeURIComponent(taskId) + '/finalize', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + getToken(),
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          text_version_id: selText.id,
+          image_version_id: selImage.id
+        })
+      });
+      console.log('[Card] finalize status:', resp.status);
+    } catch (err) {
+      console.warn('[Card] finalize error:', err);
+    }
+  }
+
+  const characterId = getCharacterId();
+  if (characterId) {
+    window.location.replace('../card-list/index.html?characterId=' + encodeURIComponent(characterId));
+  } else {
+    window.location.replace('../index.html');
+  }
+};
+
+// Init — check if returning with a completed or in-progress task
+(function() {
+  const params = new URLSearchParams(window.location.search);
+
+  // Resume polling for an in-progress task
+  const resumeTaskId = params.get('resumeTaskId');
+  if (resumeTaskId) {
+    const preview = sessionStorage.getItem('card_task_preview');
+    if (preview) document.getElementById('loadingImg').src = preview;
+    showStep('stepLoading');
+    document.getElementById('loadingTimer').textContent = '预计等待 1min 30s';
+    document.getElementById('app').classList.add('ready');
+    const baseUrl = getBaseUrl();
+    const token = getToken();
+    pollTask(baseUrl, token, resumeTaskId).then(result => {
+      if (result.status === 'done') {
+        showResult(result);
+      } else if (result.status === 'failed') {
+        alert('生成失败: ' + (result.error || ''));
+        sessionStorage.removeItem('card_task_id');
+        sessionStorage.removeItem('card_task_status');
+        showStep('stepUpload');
+      } else {
+        alert('生成超时，请稍后重试');
+        showStep('stepUpload');
+      }
+    });
+    return;
+  }
+
+  const taskId = params.get('taskId');
+  if (taskId) {
+    // Load result from sessionStorage or fetch
+    const cached = sessionStorage.getItem('card_task_result');
+    if (cached) {
+      try {
+        const task = JSON.parse(cached);
+        sessionStorage.removeItem('card_task_result');
+        showResult(task);
+        document.getElementById('app').classList.add('ready');
+        return;
+      } catch(e) {}
+    }
+    // Fetch from API
+    showStep('stepLoading');
+    document.getElementById('loadingTimer').textContent = '加载中...';
+    fetch(getBaseUrl() + '/api/characters/filtered-generate/tasks/' + encodeURIComponent(taskId), {
+      headers: { Authorization: 'Bearer ' + getToken() },
+    }).then(r => r.json()).then(task => {
+      if (task.status === 'done') showResult(task);
+      else showStep('stepUpload');
+    }).catch(() => showStep('stepUpload'));
+    document.getElementById('app').classList.add('ready');
+    return;
+  }
+  showStep('stepUpload');
+})();
+</script>
+</body>
+</html>

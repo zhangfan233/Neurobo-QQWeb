@@ -1,0 +1,563 @@
+{
+  "shareText": "自分だけの #ちびぐるみ を作ってみたよ！👦🏻👧🏻\nみんなも #ちびぐるみメーカー で、\nオリジナルのちびぐるみを作成してみよう🎵✨\nhttps://bsp-prize.jp/chibigurumi-maker/\n\n#ちびぐるみ #ちびぐるみメーカー\n#BANPRESTO #推し活 #ぬい撮り",
+  "partsSetting": [
+    {
+      "name": "かみ",
+      "tab": [
+        {
+          "name": "あたま",
+          "thumbnail": {
+            "transform": "scale(0.9) translate(0%, 20%)",
+            "filter": "brightness(0.5)"
+          },
+          "colorId": "hair",
+          "partsCategoryId": "hair_top",
+          "zIndex": 3,
+          "reverseChangeDisabled": false,
+          "item": [
+            {
+              "partsId": "hair_top_1",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/top/hair_top_1.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_top_2",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/top/hair_top_2.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_top_3",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/top/hair_top_3.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_top_4",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/top/hair_top_4.webp"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "まえ",
+          "thumbnail": {
+            "transform": "scale(0.9) translate(0%, 20%)",
+            "filter": "brightness(0.5)"
+          },
+          "colorId": "hair",
+          "partsCategoryId": "hair_front",
+          "zIndex": 7,
+          "reverseChangeDisabled": false,
+          "item": [
+            {
+              "partsId": "hair_front_1",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_1.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_front_2",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_2.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_front_3",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_3.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_front_4",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_4.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_front_5",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_5.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_front_6",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_6.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_front_7",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_7.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_front_8",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_8.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_front_9",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_9.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_front_10",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_10.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_front_11",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_11.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_front_12",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/front/hair_front_12.webp"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "うしろ",
+          "thumbnail": {
+            "transform": "scale(0.9) translate(0%, 20%)",
+            "filter": "brightness(0.5)"
+          },
+          "colorId": "hair",
+          "partsCategoryId": "hair_back",
+          "zIndex": 1,
+          "reverseChangeDisabled": false,
+          "item": [
+            {
+              "partsId": "hair_back_1",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/back/hair_back_1.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_back_2",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/back/hair_back_2.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_back_3",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/back/hair_back_3.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_back_4",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/back/hair_back_4.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_back_5",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/back/hair_back_5.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_back_6",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/back/hair_back_6.webp"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "よこ",
+          "thumbnail": {
+            "transform": "scale(0.9) translate(0%, 20%)",
+            "filter": "brightness(0.5)"
+          },
+          "colorId": "hair",
+          "partsCategoryId": "hair_side",
+          "zIndex": 8,
+          "reverseChangeDisabled": false,
+          "item": []
+        },
+        {
+          "name": "あれんじ",
+          "thumbnail": {
+            "transform": "scale(0.9) translate(0%, 20%)",
+            "filter": "brightness(0.5)"
+          },
+          "colorId": "hair",
+          "partsCategoryId": "hair_arrange",
+          "zIndex": 2,
+          "reverseChangeDisabled": false,
+          "item": [
+            {
+              "partsId": "hair_arrange_none",
+              "text": "无",
+              "noneIcon": "hair_front_none.png",
+              "layer": []
+            },
+            {
+              "partsId": "hair_arrange_1",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/side/hair_arrange_1.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_arrange_2",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/side/hair_arrange_2.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_arrange_3",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/side/hair_arrange_3.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_arrange_4",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/side/hair_arrange_4.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_arrange_5",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/side/hair_arrange_5.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_arrange_6",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/side/hair_arrange_6.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_arrange_7",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/side/hair_arrange_7.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_arrange_8",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/side/hair_arrange_8.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_arrange_9",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/side/hair_arrange_9.webp"
+                }
+              ]
+            },
+            {
+              "partsId": "hair_arrange_10",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/hair/side/hair_arrange_10.webp"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "まゆ",
+      "partsCategoryId": "eyebrow",
+      "zIndex": 5,
+      "colorId": "eyebrow",
+      "reverseChangeDisabled": false,
+      "item": [
+        {
+          "partsId": "eyebrow_1",
+          "layer": [
+            {
+              "colorChangeable": true,
+              "url": "./assets/parts/img/eyebrow/eyebrow_1.webp"
+            }
+          ]
+        },
+        {
+          "partsId": "eyebrow_2",
+          "layer": [
+            {
+              "colorChangeable": true,
+              "url": "./assets/parts/img/eyebrow/eyebrow_2.webp"
+            }
+          ]
+        },
+        {
+          "partsId": "eyebrow_3",
+          "layer": [
+            {
+              "colorChangeable": true,
+              "url": "./assets/parts/img/eyebrow/eyebrow_3.webp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "め",
+      "partsCategoryId": "eye",
+      "zIndex": 6,
+      "colorId": "eye",
+      "reverseChangeDisabled": false,
+      "item": [
+        {
+          "partsId": "eye_1",
+          "layer": [
+            {
+              "colorChangeable": true,
+              "url": "./assets/parts/img/eye/eye_1.webp"
+            }
+          ]
+        },
+        {
+          "partsId": "eye_2",
+          "layer": [
+            {
+              "colorChangeable": true,
+              "url": "./assets/parts/img/eye/eye_2.webp"
+            }
+          ]
+        },
+        {
+          "partsId": "eye_3",
+          "layer": [
+            {
+              "colorChangeable": true,
+              "url": "./assets/parts/img/eye/eye_3.webp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "くち",
+      "partsCategoryId": "mouth",
+      "zIndex": 9,
+      "colorId": "mouth",
+      "reverseChangeDisabled": false,
+      "item": [
+        {
+          "partsId": "mouth_1",
+          "layer": [
+            {
+              "colorChangeable": true,
+              "url": "./assets/parts/img/mouth/mouth_1.webp"
+            }
+          ]
+        },
+        {
+          "partsId": "mouth_2",
+          "layer": [
+            {
+              "colorChangeable": true,
+              "url": "./assets/parts/img/mouth/mouth_2.webp"
+            }
+          ]
+        },
+        {
+          "partsId": "mouth_3",
+          "layer": [
+            {
+              "colorChangeable": true,
+              "url": "./assets/parts/img/mouth/mouth_3.webp"
+            }
+          ]
+        },
+        {
+          "partsId": "mouth_4",
+          "layer": [
+            {
+              "colorChangeable": true,
+              "url": "./assets/parts/img/mouth/mouth_4.webp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "はだ",
+      "partsCategoryId": "skin",
+      "zIndex": 4,
+      "colorId": "skin",
+      "colorChangeDisabled": true,
+      "reverseChangeDisabled": true,
+      "item": [
+        {
+          "partsId": "skin_1",
+          "layer": [
+            {
+              "colorChangeable": false,
+              "url": "./assets/parts/img/skin/skin_1.webp"
+            }
+          ]
+        },
+        {
+          "partsId": "skin_2",
+          "layer": [
+            {
+              "colorChangeable": false,
+              "url": "./assets/parts/img/skin/skin_2.webp"
+            }
+          ]
+        },
+        {
+          "partsId": "skin_3",
+          "layer": [
+            {
+              "colorChangeable": false,
+              "url": "./assets/parts/img/skin/skin_3.webp"
+            }
+          ]
+        },
+        {
+          "partsId": "skin_4",
+          "layer": [
+            {
+              "colorChangeable": false,
+              "url": "./assets/parts/img/skin/skin_4.webp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ふく",
+      "tab": [
+        {
+          "name": "うえ",
+          "partsCategoryId": "tops",
+          "zIndex": 12,
+          "colorId": "tops",
+          "reverseChangeDisabled": false,
+          "item": [
+            {
+              "partsId": "clothes_1",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/clothes/clothes_1.png"
+                }
+              ]
+            },
+            {
+              "partsId": "clothes_2",
+              "layer": [
+                {
+                  "colorChangeable": true,
+                  "url": "./assets/parts/img/clothes/clothes_2.png"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

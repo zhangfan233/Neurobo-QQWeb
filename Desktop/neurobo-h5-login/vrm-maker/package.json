@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild app.js --bundle --format=iife --global-name=MomokoVRMDemo --outfile=bundle.js"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.5.3",
+    "esbuild": "^0.25.5",
+    "three": "^0.180.0"
+  }
+}

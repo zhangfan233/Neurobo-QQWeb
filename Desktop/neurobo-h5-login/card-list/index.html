@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>回忆相卡</title>
+<script>
+(function () {
+  function lockWeChatFontSize() {
+    if (typeof WeixinJSBridge === "undefined") return;
+    try {
+      WeixinJSBridge.invoke("setFontSizeCallback", { fontSize: 0 });
+      WeixinJSBridge.on("menu:setfont", function () {
+        WeixinJSBridge.invoke("setFontSizeCallback", { fontSize: 0 });
+      });
+    } catch (e) {}
+  }
+  lockWeChatFontSize();
+  document.addEventListener("WeixinJSBridgeReady", lockWeChatFontSize, false);
+})();
+</script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { -webkit-text-size-adjust:none!important; text-size-adjust:none!important; }
+html, body { height:100%; overflow:hidden; }
+body {
+  font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  background: #f5f5f5;
+  display: flex; justify-content: center;
+}
+#app {
+  width: 100%; max-width: 430px;
+  height: 100vh; height: 100dvh;
+  background: #f5f5f5;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  opacity: 1;
+}
+#app.ready { opacity: 1; }
+@media (min-width:431px) { body { background:#dfe2e7; } #app { box-shadow:0 20px 70px rgba(34,31,38,.12); } }
+
+.header {
+  flex-shrink:0;
+  display:grid; grid-template-columns:11vw 1fr 11vw;
+  align-items:center; padding:max(3vw,env(safe-area-inset-top,44px)) 4vw 3vw;
+  background:#f5f5f5;
+}
+.header h1 { font-size:18px; font-weight:700; text-align:center; color:rgba(0,0,0,.88); }
+@media (min-width:431px) { .header h1 { font-size:17px; } .header { grid-template-columns:44px 1fr 44px; padding-left:16px; padding-right:16px; } }
+.header-back {
+  width:11vw; height:11vw; max-width:44px; max-height:44px;
+  border:0; background:transparent;
+  font-size:30px; color:rgba(0,0,0,.88); cursor:pointer;
+}
+@media (min-width:431px) { .header-back { font-size:28px; } }
+
+/* Character selector bar */
+.char-selector {
+  display:flex; flex-direction:row; align-items:flex-start;
+  padding:35px 16px 10px 28px; gap:12px;
+}
+.char-avatar {
+  width:120px; height:120px;
+  border-radius:50%; object-fit:cover;
+  background:#f0eef6; border:2px solid #fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.1); flex-shrink:0;
+}
+.char-avatar-placeholder {
+  width:18vw; height:18vw; max-width:75px; max-height:75px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#ffad85,#ef7795);
+  display:flex; align-items:center; justify-content:center;
+  font-size:30px; font-weight:800; color:#fff;
+  border:2px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.1); flex-shrink:0;
+}
+@media (min-width:431px) { .char-avatar-placeholder { font-size:28px; } }
+.char-info {
+  display:flex; flex-direction:column;
+  gap:7px;
+  margin-top:45px;
+}
+.char-name {
+  font-size:19px; font-weight:700; color:#000;
+}
+@media (min-width:431px) { .char-name { font-size:18px; } }
+.char-switch {
+  font-size:13px; color:rgba(0,0,0,.4);
+  background:none; border:none; cursor:pointer; font-weight:500;
+  text-align:center; padding:0;
+  display:flex; align-items:center; gap:4px;
+}
+.char-switch-arrow { width:16px; height:16px; }
+
+/* Scroll container for avatar + list/pick */
+.scroll-wrap {
+  flex:1; overflow-y:auto; padding:0 16px 20px;
+}
+.card-grid-inner {
+  padding:0;
+}
+.card-grid {
+  display:grid; grid-template-columns:repeat(2,1fr); gap:3vw;
+}
+@media (min-width:431px) { .card-grid { gap:12px; } }
+.card-item {
+  background:#fff; border-radius:3vw; overflow:hidden;
+  box-shadow:0 1px 4px rgba(0,0,0,.06); cursor:pointer;
+}
+@media (min-width:431px) { .card-item { border-radius:12px; } }
+.card-item img {
+  width:calc(100% - 10px); aspect-ratio:1; object-fit:cover; display:block;
+  border-radius:2vw; background:#f0eef6; margin:5px auto 0;
+}
+@media (min-width:431px) { .card-item img { border-radius:8px; } }
+.card-item-text {
+  padding:10px 8px 20px; font-size:13px; color:#423538;
+  line-height:1.4;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.card-item-status {
+  padding:2vw 2.5vw; font-size:13px; color:#e8558a; font-weight:600;
+}
+@media (min-width:431px) { .card-item-status { padding:8px 10px; font-size:12px; } }
+
+/* ===== Character pick view (replaces card grid) ===== */
+.char-pick-wrap {
+  padding:0;
+}
+.char-pick-grid {
+  display:grid; grid-template-columns:repeat(2,1fr);
+  gap:28px 11px;
+}
+.char-pick-item {
+  position:relative; border-radius:12px; overflow:visible;
+  cursor:pointer; background:none;
+}
+.char-pick-item img {
+  width:100%; aspect-ratio:1; object-fit:cover; display:block;
+  border-radius:12px; background:#fff;
+  box-shadow:0 1px 2.6px rgba(0,0,0,0.15);
+}
+.char-pick-item-placeholder {
+  width:100%; aspect-ratio:1; display:flex;
+  align-items:center; justify-content:center;
+  font-size:36px; font-weight:800; color:#fff;
+  background:linear-gradient(135deg,#ffad85,#ef7795);
+  border-radius:12px;
+}
+.char-pick-item-name {
+  position:absolute; bottom:-10px; right:0;
+  display:block;
+}
+.char-pick-item.active img {
+  outline:4px solid #F86885; outline-offset:-4px;
+}
+
+.empty-msg {
+  text-align:center; color:#999; font-size:15px; margin-top:15vw;
+}
+@media (min-width:431px) { .empty-msg { font-size:14px; margin-top:60px; } }
+.loading-msg {
+  text-align:center; color:#999; font-size:15px; margin-top:10vw;
+}
+@media (min-width:431px) { .loading-msg { font-size:14px; margin-top:40px; } }
+
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+
+<img class="global-top-bg" src="../assets/top_stripes.png" alt="" style="position:fixed;top:0;left:0;width:100%;height:auto;pointer-events:none;z-index:999;opacity:0.5;">
+<div id="app">
+  <header class="header">
+    <button class="header-back" id="backBtn" type="button">‹</button>
+    <h1>回忆相卡</h1>
+    <span></span>
+  </header>
+
+  <div class="scroll-wrap">
+    <div class="char-selector" id="charSelector">
+      <img class="char-avatar" id="charAvatar" src="../assets/default_avatar.png" alt="">
+      <div class="char-info">
+        <span class="char-name" id="charName">加载中...</span>
+        <button class="char-switch" id="charSwitch" type="button">选择角色<img class="char-switch-arrow" src="../assets/arrow_dropdown.png" alt=""></button>
+      </div>
+    </div>
+
+    <!-- State 1: Card list -->
+    <div class="card-grid-inner" id="cardView">
+      <p class="loading-msg" id="loadingMsg">正在加载...</p>
+      <p class="empty-msg" id="emptyMsg" hidden>暂无相卡记录</p>
+      <div class="card-grid" id="cardGrid"></div>
+    </div>
+
+    <!-- State 2: Character pick (hidden by default) -->
+    <div class="card-grid-inner" id="pickView" hidden>
+      <p class="loading-msg" id="pickLoadingMsg">正在加载角色...</p>
+      <div class="char-pick-grid" id="pickGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_HOSTS = {
+  production: 'https://backend.neurobo.net',
+  development: 'https://dev-backend-new.neurobo.net',
+};
+
+function getToken() { return localStorage.getItem('app_token') || ''; }
+function getBaseUrl() {
+  const env = localStorage.getItem('app_environment_type') || 'production';
+  return API_HOSTS[env] || API_HOSTS.production;
+}
+function getCharacterId() {
+  return new URLSearchParams(window.location.search).get('characterId') || '';
+}
+function createOutlinedNameCanvas(text) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const fontSize = 14;
+  const letterSpacing = 1.6;
+  const outlineWidth = 3;
+  const pad = outlineWidth + 2;
+  const font = '700 ' + fontSize + 'px -apple-system, "PingFang SC", "Helvetica Neue", sans-serif';
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = font;
+  let totalW = 0;
+  for (let i = 0; i < text.length; i++) {
+    totalW += measure.measureText(text[i]).width + (i < text.length - 1 ? letterSpacing : 0);
+  }
+  const cw = Math.ceil(totalW + pad * 2);
+  const ch = Math.ceil(fontSize * 1.4 + pad * 2);
+  const canvas = document.createElement('canvas');
+  canvas.width = cw * dpr;
+  canvas.height = ch * dpr;
+  canvas.style.width = cw + 'px';
+  canvas.style.height = ch + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.font = font;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const y = ch / 2;
+  let x = pad;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = outlineWidth;
+  for (let i = 0; i < text.length; i++) {
+    ctx.strokeText(text[i], x, y);
+    x += ctx.measureText(text[i]).width + (i < text.length - 1 ? letterSpacing : 0);
+  }
+  x = pad;
+  ctx.fillStyle = 'rgba(0,0,0,0.88)';
+  for (let i = 0; i < text.length; i++) {
+    ctx.fillText(text[i], x, y);
+    x += ctx.measureText(text[i]).width + (i < text.length - 1 ? letterSpacing : 0);
+  }
+  return canvas;
+}
+
+function getImageUrl(url) {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url)) return url;
+  return getBaseUrl() + (url.startsWith('/') ? '' : '/') + url;
+}
+
+// ===== State management =====
+let currentMode = 'cards'; // 'cards' | 'pick'
+let allCharacters = null;
+
+const cardView = document.getElementById('cardView');
+const pickView = document.getElementById('pickView');
+const charSwitchBtn = document.getElementById('charSwitch');
+
+function setMode(mode) {
+  currentMode = mode;
+  if (mode === 'cards') {
+    cardView.hidden = false;
+    pickView.hidden = true;
+  } else {
+    cardView.hidden = true;
+    pickView.hidden = false;
+    if (!allCharacters) loadAllCharacters();
+  }
+}
+
+// Back button
+document.getElementById('backBtn').onclick = () => {
+  if (currentMode === 'pick') {
+    // If in pick mode, go back to cards
+    setMode('cards');
+  } else {
+    window.location.replace('../index.html');
+  }
+};
+
+// Toggle between card list and character pick
+charSwitchBtn.onclick = () => {
+  setMode(currentMode === 'cards' ? 'pick' : 'cards');
+};
+
+// ===== Character pick =====
+async function loadAllCharacters() {
+  const loadingMsg = document.getElementById('pickLoadingMsg');
+  const grid = document.getElementById('pickGrid');
+  loadingMsg.hidden = false;
+  grid.innerHTML = '';
+
+  try {
+    const resp = await fetch(getBaseUrl() + '/api/characters?sort=default', {
+      headers: { Authorization: 'Bearer ' + getToken() },
+    });
+    if (!resp.ok) throw new Error('加载失败');
+    const data = await resp.json();
+    allCharacters = Array.isArray(data?.characters) ? data.characters : [];
+    loadingMsg.hidden = true;
+    renderCharPick();
+  } catch (e) {
+    loadingMsg.textContent = '加载失败';
+  }
+}
+
+function renderCharPick() {
+  const grid = document.getElementById('pickGrid');
+  grid.innerHTML = '';
+  const currentId = getCharacterId();
+
+  allCharacters.forEach(ch => {
+    const id = ch._id || ch.id || '';
+    const name = ch.name || '未命名';
+    const avatarUrl = getImageUrl(ch.imageUrl || ch.image_url || ch.avatar);
+
+    const item = document.createElement('div');
+    item.className = 'char-pick-item' + (id === currentId ? ' active' : '');
+
+    const img = document.createElement('img');
+    img.src = avatarUrl || '../assets/default_avatar.png';
+    img.alt = name;
+    img.onerror = () => { img.src = '../assets/default_avatar.png'; img.onerror = null; };
+    item.appendChild(img);
+
+    const label = createOutlinedNameCanvas(name);
+    label.className = 'char-pick-item-name';
+    item.appendChild(label);
+
+    item.onclick = () => {
+      // Select this character → switch URL and reload cards
+      const url = new URL(window.location.href);
+      url.searchParams.set('characterId', id);
+      url.searchParams.set('t', Date.now());
+      window.location.replace(url.toString());
+    };
+
+    grid.appendChild(item);
+  });
+
+  if (!allCharacters.length) {
+    grid.innerHTML = '<p class="loading-msg">暂无角色</p>';
+  }
+}
+
+// ===== Load current character info =====
+async function loadCharacterInfo() {
+  const characterId = getCharacterId();
+  if (!characterId) {
+    // No character selected → show pick mode directly
+    document.getElementById('charName').textContent = '请选择角色';
+    setMode('pick');
+    return;
+  }
+
+  try {
+    const resp = await fetch(getBaseUrl() + '/api/characters/' + encodeURIComponent(characterId), {
+      headers: { Authorization: 'Bearer ' + getToken() },
+    });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const character = data.character || data;
+
+    document.getElementById('charName').textContent = character.name || '未命名';
+
+    const avatarUrl = character.imageUrl || character.image_url || character.avatar;
+    const avatarEl = document.getElementById('charAvatar');
+    if (avatarUrl) {
+      const fullUrl = avatarUrl.startsWith('http') ? avatarUrl : getBaseUrl() + avatarUrl;
+      avatarEl.src = fullUrl;
+      avatarEl.onerror = () => { avatarEl.src = '../assets/default_avatar.png'; avatarEl.onerror = null; };
+    }
+  } catch (e) {
+    console.warn('[CardList] load character failed:', e);
+  }
+}
+
+// ===== Load task list (cards) =====
+async function loadTasks() {
+  const loadingMsg = document.getElementById('loadingMsg');
+  const emptyMsg = document.getElementById('emptyMsg');
+  const grid = document.getElementById('cardGrid');
+
+  loadingMsg.hidden = false;
+  emptyMsg.hidden = true;
+  grid.innerHTML = '';
+
+  try {
+    const resp = await fetch(getBaseUrl() + '/api/characters/filtered-generate/tasks?page=1&page_size=50', {
+      headers: { Authorization: 'Bearer ' + getToken() },
+    });
+
+    if (!resp.ok) throw new Error('加载失败');
+    const data = await resp.json();
+    const tasks = data.tasks || [];
+
+    const characterId = getCharacterId();
+    const filtered = characterId
+      ? tasks.filter(t => t.character_id === characterId)
+      : tasks;
+
+    loadingMsg.hidden = true;
+
+    if (!filtered.length) {
+      emptyMsg.hidden = false;
+      return;
+    }
+
+    filtered.forEach(task => {
+      const card = document.createElement('div');
+      card.className = 'card-item';
+
+      if (task.status === 'done' && (task.final_result_image_url || task.result_image_url)) {
+        const img = document.createElement('img');
+        img.src = task.final_result_image_url || task.result_image_url;
+        img.alt = '';
+        img.onerror = () => { img.style.display = 'none'; };
+        card.appendChild(img);
+
+        const cardText = task.final_text || task.text || task.content_output?.generated_text;
+        if (cardText) {
+          const text = document.createElement('div');
+          text.className = 'card-item-text';
+          text.textContent = cardText;
+          card.appendChild(text);
+        }
+      } else if (task.status === 'generating' || task.status === 'pending') {
+        if (task.scene_image_url) {
+          const img = document.createElement('img');
+          img.src = task.scene_image_url;
+          img.style.filter = 'blur(8px)';
+          img.style.opacity = '0.6';
+          card.appendChild(img);
+        }
+        const status = document.createElement('div');
+        status.className = 'card-item-status';
+        status.textContent = task.status === 'generating' ? '制作中...' : '排队中...';
+        card.appendChild(status);
+      } else if (task.status === 'failed') {
+        const status = document.createElement('div');
+        status.className = 'card-item-status';
+        status.style.color = '#d14b45';
+        status.textContent = '生成失败';
+        card.appendChild(status);
+      }
+
+      card.onclick = () => {
+        if (task.status === 'done' && (task.final_result_image_url || task.result_image_url)) {
+          const cid = getCharacterId();
+          const detailUrl = '../card-detail/index.html?taskId=' + encodeURIComponent(task.task_id) + (cid ? '&characterId=' + encodeURIComponent(cid) : '');
+          window.location.replace(detailUrl);
+        }
+      };
+
+      grid.appendChild(card);
+    });
+  } catch (e) {
+    loadingMsg.hidden = true;
+    emptyMsg.textContent = '加载失败: ' + e.message;
+    emptyMsg.hidden = false;
+  }
+}
+
+// ===== Init =====
+loadCharacterInfo();
+if (getCharacterId()) {
+  loadTasks();
+}
+</script>
+</body>
+</html>

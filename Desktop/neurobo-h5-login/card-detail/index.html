@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>回忆详情</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+(function () {
+  function lockWeChatFontSize() {
+    if (typeof WeixinJSBridge === "undefined") return;
+    try {
+      WeixinJSBridge.invoke("setFontSizeCallback", { fontSize: 0 });
+      WeixinJSBridge.on("menu:setfont", function () {
+        WeixinJSBridge.invoke("setFontSizeCallback", { fontSize: 0 });
+      });
+    } catch (e) {}
+  }
+  lockWeChatFontSize();
+  document.addEventListener("WeixinJSBridgeReady", lockWeChatFontSize, false);
+})();
+</script>
+<style>
+@font-face {
+  font-family: 'BitcountSingle';
+  src: url('../card-maker/BitcountSingle.ttf') format('truetype');
+  font-weight: normal; font-style: normal; font-display: swap;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { -webkit-text-size-adjust:none!important; text-size-adjust:none!important; }
+html, body { height:100%; overflow:hidden; }
+body {
+  font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  background: #f5f5f5;
+  display: flex; justify-content: center;
+}
+#app {
+  width: 100%; max-width: 430px;
+  height: 100vh; height: 100dvh;
+  background: #f5f5f5;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  opacity: 1;
+}
+#app.ready { opacity: 1; }
+@media (min-width:431px) { body { background:#dfe2e7; } #app { box-shadow:0 20px 70px rgba(34,31,38,.12); } }
+
+.header {
+  flex-shrink:0;
+  display:grid; grid-template-columns:11vw 1fr 11vw;
+  align-items:center; padding:max(3vw,env(safe-area-inset-top,44px)) 4vw 3vw;
+  background:#f5f5f5;
+}
+.header h1 { font-size:18px; font-weight:700; text-align:center; color:rgba(0,0,0,.88); }
+.header-back {
+  width:11vw; height:11vw; max-width:44px; max-height:44px;
+  border:0; background:transparent;
+  font-size:30px; color:rgba(0,0,0,.88); cursor:pointer;
+}
+@media (min-width:431px) {
+  .header { grid-template-columns:44px 1fr 44px; padding-left:16px; padding-right:16px; }
+  .header h1 { font-size:17px; }
+  .header-back { font-size:28px; }
+}
+
+.body {
+  flex:1; overflow-y:auto; display:flex; flex-direction:column;
+  align-items:center; padding:5vw;
+}
+@media (min-width:431px) { .body { padding:20px; } }
+
+/* Card display */
+.detail-card {
+  width: calc(100% - 46px);
+  background: #fcfcfc;
+  border-radius: 2.4vw;
+  padding: 6.5vw 23px 26px;
+  box-shadow: 1px 2px 2.5px rgba(0,0,0,.1);
+  display: flex; flex-direction: column;
+  margin-top: 50px;
+  position: relative;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+}
+@media (min-width:431px) { .detail-card { max-width:384px; border-radius:9px; padding:25px 23px 26px; } }
+.detail-card::after {
+  content:''; position:absolute; inset:0; border-radius:inherit;
+  box-shadow:inset 2px 2px 4px 0 #fff; pointer-events:none;
+}
+
+.detail-img-wrap {
+  position:relative; width:100%; border-radius:1vw;
+}
+@media (min-width:431px) { .detail-img-wrap { border-radius:4px; } }
+
+.detail-img {
+  width: 100%; aspect-ratio:1; object-fit: cover; display: block; border-radius:1vw;
+  background:#f0eef6;
+}
+@media (min-width:431px) { .detail-img { border-radius:4px; } }
+
+/* Date & time inside image */
+.detail-date, .detail-time {
+  position:absolute; bottom:2px; z-index:3;
+  font-family:'BitcountSingle', monospace;
+  font-size:14px; color:#FFD26B;
+}
+.detail-date { left:8px; }
+.detail-time { right:8px; }
+
+.detail-info {
+  display:flex; flex-direction:column; gap:6px; margin-top:22px;
+  align-items:flex-start; width:100%;
+}
+
+.detail-name {
+  font-size: 21px; font-weight: 600; color: #423538;
+}
+@media (min-width:431px) { .detail-name { font-size:18px; } }
+
+.detail-text {
+  font-size: 17px; color: #423538; line-height: 1.5;
+  text-align: left; width:100%;
+}
+@media (min-width:431px) { .detail-text { font-size:15px; } }
+
+.detail-char-sticker {
+  width: 25vw; max-width:100px; height: auto; margin-top: 3vw;
+}
+
+/* Save button */
+.save-btn {
+  margin-top: 7vw;
+  padding: 2.5vw 10vw;
+  border: 5px solid #fff; border-radius: 6vw;
+  background: #ff88a0;
+  color: #fff; font-size: 17px; font-weight: 600;
+  cursor: pointer;
+  box-shadow: 1px 2px 2.5px rgba(0,0,0,.1);
+  display: flex; flex-direction: column; align-items: center; gap: 1vw;
+}
+@media (min-width:431px) { .save-btn { margin-top:28px; padding:10px 40px; border-radius:24px; font-size:16px; gap:4px; } }
+.save-btn:active { transform: scale(.97); }
+.save-btn .icon { width:5vw; max-width:20px; }
+@media (min-width:431px) { .save-btn .icon { width:20px; } }
+
+.loading-msg {
+  text-align: center; color: #999; font-size: 15px; margin-top: 15vw;
+}
+@media (min-width:431px) { .loading-msg { font-size:14px; margin-top:60px; } }
+
+/* Image save overlay (for WeChat long-press save) */
+.save-overlay {
+  position:fixed; inset:0; z-index:999;
+  background:rgba(0,0,0,.85);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:10vw 5vw; gap:4vw;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.save-overlay.show { opacity:1; pointer-events:auto; }
+.save-overlay img {
+  max-width:90%; max-height:70vh; object-fit:contain; border-radius:2vw;
+}
+.save-overlay p {
+  color:rgba(255,255,255,.7); font-size:15px; text-align:center;
+}
+@media (min-width:431px) { .save-overlay p { font-size:14px; } }
+
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+
+<img class="global-top-bg" src="../assets/top_stripes.png" alt="" style="position:fixed;top:0;left:0;width:100%;height:auto;pointer-events:none;z-index:999;opacity:0.5;">
+<div id="app">
+  <header class="header">
+    <button class="header-back" id="backBtn" type="button">‹</button>
+    <h1>回忆详情</h1>
+    <span></span>
+  </header>
+
+  <div class="body">
+    <p class="loading-msg" id="loadingMsg">加载中...</p>
+
+    <div class="detail-card" id="detailCard" hidden>
+      <div class="detail-img-wrap">
+        <img class="detail-img" id="detailImg" src="" alt="">
+        <span class="detail-date" id="detailDate"></span>
+        <span class="detail-time" id="detailTime"></span>
+      </div>
+      <div class="detail-info">
+        <p class="detail-name" id="detailName"></p>
+        <p class="detail-text" id="detailText"></p>
+      </div>
+    </div>
+
+    <button class="save-btn" id="saveBtn" type="button" hidden>
+      <img class="icon" src="./save_icon.png" alt="">
+      <span>保存到相册</span>
+    </button>
+  </div>
+</div>
+
+<!-- Long-press save overlay -->
+<div class="save-overlay" id="saveOverlay">
+  <img id="saveOverlayImg" src="" alt="">
+  <p>长按图片保存到相册</p>
+</div>
+
+<script>
+const API_HOSTS = {
+  production: 'https://backend.neurobo.net',
+  development: 'https://dev-backend-new.neurobo.net',
+};
+
+function getToken() { return localStorage.getItem('app_token') || ''; }
+function getBaseUrl() {
+  const env = localStorage.getItem('app_environment_type') || 'production';
+  return API_HOSTS[env] || API_HOSTS.production;
+}
+
+document.getElementById('backBtn').onclick = () => {
+  const params = new URLSearchParams(window.location.search);
+  const characterId = params.get('characterId');
+  if (characterId) {
+    window.location.replace('../card-list/index.html?characterId=' + encodeURIComponent(characterId));
+  } else {
+    window.history.length > 1 ? window.history.back() : window.location.replace('../card-list/index.html');
+  }
+};
+
+async function loadTask() {
+  const taskId = new URLSearchParams(window.location.search).get('taskId');
+  if (!taskId) {
+    document.getElementById('loadingMsg').textContent = '缺少任务ID';
+    return;
+  }
+
+  try {
+    const resp = await fetch(getBaseUrl() + '/api/characters/filtered-generate/tasks/' + encodeURIComponent(taskId), {
+      headers: { Authorization: 'Bearer ' + getToken() },
+    });
+    if (!resp.ok) throw new Error('加载失败 ' + resp.status);
+    const task = await resp.json();
+
+    document.getElementById('loadingMsg').hidden = true;
+    document.getElementById('detailCard').hidden = false;
+    document.getElementById('saveBtn').hidden = false;
+
+    // Result image — prefer finalized version
+    const imgUrl = task.final_result_image_url || task.result_image_url || task.scene_image_url;
+    if (imgUrl) {
+      document.getElementById('detailImg').src = imgUrl;
+    }
+
+    // Name
+    document.getElementById('detailName').textContent = task.character_json?.['姓名'] || '';
+
+    // Text — prefer finalized version
+    document.getElementById('detailText').textContent = task.final_text || task.text || task.content_output?.generated_text || '';
+
+    // Date & time — prefer finalized_at if available
+    const dateStr = task.finalized_at || task.created_at;
+    const taskDate = dateStr ? new Date(dateStr) : new Date();
+    const pad = n => String(n).padStart(2, '0');
+    document.getElementById('detailDate').textContent =
+      taskDate.getFullYear() + '.' + pad(taskDate.getMonth() + 1) + '.' + pad(taskDate.getDate());
+    document.getElementById('detailTime').textContent =
+      pad(taskDate.getHours()) + ':' + pad(taskDate.getMinutes());
+
+    // Store for download
+    window._resultImageUrl = imgUrl || '';
+
+  } catch (e) {
+    document.getElementById('loadingMsg').textContent = '加载失败: ' + e.message;
+  }
+}
+
+// Save: detect WeChat → show long-press overlay; otherwise try download
+function isWeChat() { return /micromessenger/i.test(navigator.userAgent); }
+function isMobile() { return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent); }
+
+const saveOverlay = document.getElementById('saveOverlay');
+const saveOverlayImg = document.getElementById('saveOverlayImg');
+saveOverlay.addEventListener('click', () => saveOverlay.classList.remove('show'));
+
+document.getElementById('saveBtn').onclick = async () => {
+  const card = document.getElementById('detailCard');
+  if (!card) return;
+
+  try {
+    // Replace S3 image src with local blob to avoid CORS issues
+    const img = document.getElementById('detailImg');
+    const originalSrc = img.src;
+    if (img.src.startsWith('http')) {
+      const proxyUrl = '/proxy-s3?url=' + encodeURIComponent(img.src);
+      const resp = await fetch(proxyUrl);
+      const blob = await resp.blob();
+      img.src = URL.createObjectURL(blob);
+      await new Promise(r => { img.onload = r; img.onerror = r; });
+    }
+
+    // Capture the entire card as canvas
+    const canvas = await html2canvas(card, {
+      useCORS: true,
+      scale: 2,
+      backgroundColor: '#ffffff',
+      logging: false,
+    });
+
+    // Restore original src
+    img.src = originalSrc;
+
+    canvas.toBlob(function(blob) {
+      if (!blob) return;
+
+      if (isMobile()) {
+        const url = URL.createObjectURL(blob);
+        saveOverlayImg.src = url;
+        saveOverlay.classList.add('show');
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'memory_card_' + Date.now() + '.png';
+      a.click();
+      URL.revokeObjectURL(url);
+    }, 'image/png');
+  } catch (e) {
+    console.error('[Detail] save failed:', e);
+    // Fallback: show original image
+    const url = window._resultImageUrl;
+    if (url) {
+      saveOverlayImg.src = url;
+      saveOverlay.classList.add('show');
+    }
+  }
+};
+
+loadTask();
+</script>
+</body>
+</html>

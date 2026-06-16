@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>QQ人</title>
+    <style>
+      html,body{-webkit-text-size-adjust:none!important;text-size-adjust:none!important}
+      body{margin:0;min-height:100vh;background:#eef0f3;color:#27232a;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif}
+      .page{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:0}
+      .phone-shell{width:min(100%,430px);min-height:100vh;background:#eef0f3;padding:max(48px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom))}
+      button,input,select,textarea{font:inherit}
+      .login-shell{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding:max(48px,env(safe-area-inset-top)) 5.3vw max(28px,env(safe-area-inset-bottom))!important}
+      .login-title{font-size:28px;font-weight:700;color:#423538;text-align:center;margin:52px 0 40px;line-height:1.2}
+      .login-fields{display:flex;flex-direction:column;gap:16px}
+      .login-field{display:flex;flex-direction:column;gap:8px}
+      .login-label{font-size:15px;font-weight:600;color:#716467;line-height:1.25}
+      .login-input-box{display:flex;align-items:center;height:52px;background:rgba(238,238,238,.8);border-radius:8px;padding:0 16px;gap:12px}
+      .login-prefix{font-size:17px;color:#423538;flex-shrink:0;line-height:1}
+      .login-input-box input,.login-input-box select{flex:1;height:100%;border:none;background:transparent;font-size:17px;color:#423538;outline:none;min-width:0}
+      .login-input-box input{padding:0 0 0 10px}
+      .login-input-box input::placeholder{color:#d0cacc}
+      .login-eye-btn{border:none;background:none;font-size:20px;cursor:pointer;padding:0;flex-shrink:0;opacity:.5}
+      .login-send-btn{border:none;background:none;font-size:15px;font-weight:600;color:#f86885;cursor:pointer;padding:0;flex-shrink:0;white-space:nowrap}
+      .login-submit{width:100%;height:52px;border:none;border-radius:9999px;background:#d0cacc;color:#f5f5f5;font-size:17px;font-weight:600;cursor:not-allowed;margin-top:24px}
+      .login-bottom-links{margin-top:auto;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:16px}
+      .login-link{border:none;background:none;font-size:15px;font-weight:600;color:#f86885;cursor:pointer;padding:8px 0}
+      .figma-home{position:relative;background:#f5f5f5;overflow-y:auto;overflow-x:hidden;padding:0!important}
+      .home-top-bg{position:absolute;top:0;left:0;width:155%;height:auto;pointer-events:none;z-index:0}
+      .home-empty,.home-main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center}
+      .home-empty{padding-top:110px;min-height:100vh}
+      .empty-bubble-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);font-size:15px;font-weight:600;color:#000;white-space:nowrap;line-height:1.2}
+      .empty-create-btn{position:absolute;background:none;border:none;font-size:18px;font-weight:700;color:#000;cursor:pointer;z-index:2}
+      .current-header{display:flex;flex-direction:column;align-items:center;padding-top:max(48px,env(safe-area-inset-top,44px));margin-bottom:14px}
+      .current-name{font-size:18px;font-weight:700;color:#423538;cursor:pointer;line-height:1.2}
+      .current-label{font-size:12px;color:#716467;margin-top:2px;line-height:1.2}
+      html.boot-character #loginView{display:none!important}
+      html.boot-character #characterView[hidden]{display:block!important}
+      html.boot-create #loginView{display:none!important}
+      html.boot-create #createView[hidden]{display:block!important}
+    </style>
+    <script>
+      (function () {
+        function lockWeChatFontSize() {
+          if (typeof WeixinJSBridge === "undefined") return;
+          try {
+            WeixinJSBridge.invoke("setFontSizeCallback", { fontSize: 0 });
+            WeixinJSBridge.on("menu:setfont", function () {
+              WeixinJSBridge.invoke("setFontSizeCallback", { fontSize: 0 });
+            });
+          } catch (e) {}
+        }
+        lockWeChatFontSize();
+        document.addEventListener("WeixinJSBridgeReady", lockWeChatFontSize, false);
+      })();
+    </script>
+    <script>
+      (function () {
+        try {
+          var hasToken = !!localStorage.getItem("app_token");
+          if (!hasToken) return;
+          var params = new URLSearchParams(window.location.search);
+          document.documentElement.classList.add(params.get("pendingVrm") === "true" ? "boot-create" : "boot-character");
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="./styles.css?v=20260612-6" />
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+        "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.3/lib/three-vrm.module.min.js"
+      }
+    }
+    </script>
+  </head>
+  <body>
+    <main class="page" style="position:relative;">
+      <img class="global-top-bg" src="./assets/top_stripes.png" alt="">
+      <section id="loginView" class="phone-shell login-shell" aria-label="登录">
+        <!-- Password login (default) -->
+        <div id="passwordLoginPanel">
+          <h1 class="login-title">密码登录</h1>
+          <form id="loginForm" class="login-fields" autocomplete="on">
+            <div class="login-field">
+              <span class="login-label">手机号</span>
+              <div class="login-input-box">
+                <span class="login-prefix">+86</span>
+                <input id="accountInput" name="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="注册手机号" />
+              </div>
+            </div>
+            <div class="login-field">
+              <span class="login-label">密码</span>
+              <div class="login-input-box">
+                <input id="passwordInput" name="password" type="password" autocomplete="current-password" placeholder="输入密码" />
+                <button id="togglePasswordButton" class="login-eye-btn" type="button"><img src="./assets/eye_icon.png" style="width:5.5vw;max-width:22px;vertical-align:middle;"></button>
+              </div>
+            </div>
+            <div class="login-field" style="display:none;">
+              <span class="login-label">环境</span>
+              <select id="environmentSelect" name="environment">
+                <option value="production" selected>正式环境</option>
+                <option value="development">开发环境</option>
+              </select>
+            </div>
+            <button id="loginButton" class="login-submit" type="submit" disabled>登录</button>
+          </form>
+        </div>
+
+        <!-- SMS login -->
+        <div id="smsLoginPanel" hidden>
+          <h1 class="login-title">短信登录</h1>
+          <div class="login-fields">
+            <div class="login-field">
+              <span class="login-label">手机号</span>
+              <div class="login-input-box">
+                <span class="login-prefix">+86</span>
+                <input id="smsPhoneInput" name="smsPhone" type="tel" inputmode="tel" placeholder="注册手机号" />
+              </div>
+            </div>
+            <div class="login-field">
+              <span class="login-label">验证码</span>
+              <div class="login-input-box">
+                <input id="smsCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="输入短信中的验证码" />
+                <button id="smsSendBtn" class="login-send-btn" type="button">发送</button>
+              </div>
+            </div>
+            <button id="smsLoginButton" class="login-submit" type="button" disabled>登录</button>
+          </div>
+        </div>
+
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+        <section id="resultPanel" class="result-panel" hidden>
+          <div>
+            <span class="result-label">Token</span>
+            <button id="copyTokenButton" class="text-button" type="button">复制</button>
+          </div>
+          <pre id="tokenOutput"></pre>
+        </section>
+
+        <!-- Bottom switch links -->
+        <div class="login-bottom-links">
+          <button id="switchToSmsBtn" class="login-link" type="button">短信登录</button>
+          <button id="switchToPwBtn" class="login-link" type="button" hidden>密码登录</button>
+          <button id="envToggleBtn" class="login-link login-link-env" type="button" hidden>环境</button>
+        </div>
+      </section>
+
+      <section id="characterView" class="phone-shell figma-home" aria-label="角色列表" hidden>
+        <!-- Top pink gradient bg -->
+        <!-- top bg moved to global -->
+
+        <!-- Empty state (no characters) -->
+        <div id="emptyState" class="home-empty" hidden>
+          <div class="empty-top">
+            <div class="empty-bubble-wrap">
+              <img src="./assets/speech_bubble.svg" class="empty-speech-bubble" alt="">
+              <span class="empty-bubble-text">尚未创建角色…</span>
+            </div>
+            <img src="./assets/small_arrow.svg" class="empty-arrow" alt="">
+            <img class="empty-avatar" src="./assets/empty_avatar.png" alt="">
+          </div>
+          <div class="empty-decorations">
+            <span class="dot dot1"></span>
+            <span class="dot dot2"></span>
+          </div>
+          <img class="empty-star" src="./assets/star_sparkle.svg" alt="">
+          <div class="empty-create-wrap">
+            <img class="empty-create-bg" src="./assets/create_tape.svg" alt="">
+            <button id="emptyCreateBtn" class="empty-create-btn" type="button">创建角色 ›</button>
+          </div>
+        </div>
+
+        <!-- Has character state -->
+        <div id="hasCharacterState" class="home-main" hidden>
+          <!-- Current character header -->
+          <div class="current-header">
+            <div class="current-name-row">
+              <span id="currentCharName" class="current-name">角色名</span>
+              <img src="./assets/edit_icon.svg" class="edit-icon" id="editNameBtn" alt="编辑">
+            </div>
+            <span class="current-label">当前角色</span>
+          </div>
+
+          <!-- Memory card button -->
+          <button class="action-btn memory-btn" id="memoryCardBtn" type="button">
+            <img src="./assets/memory_card_btn.png" alt="">
+          </button>
+
+          <!-- Character VRM display -->
+          <div class="character-display">
+            <div id="vrmLoading" class="vrm-loading">
+              <div class="vrm-loading-spinner"></div>
+            </div>
+            <div id="currentCharPlaceholder" class="character-placeholder" style="display:none;"></div>
+            <canvas id="vrmCanvas" class="vrm-canvas" style="display:none;"></canvas>
+            <img id="currentCharImg" class="character-img" src="" alt="角色形象">
+            <img class="character-shadow" src="./assets/shadow.svg" alt="">
+          </div>
+
+          <!-- Make card button -->
+          <button class="action-btn make-btn" id="makeCardBtn" type="button">
+            <img src="./assets/make_card_btn.png" alt="">
+          </button>
+
+          <!-- All characters section -->
+          <div class="all-characters-section">
+            <div class="section-header">
+              <span class="section-title">全部角色</span>
+              <button class="section-more" id="viewMoreBtn" type="button">
+                查看更多
+                <img src="./assets/arrow_down.svg" class="arrow-icon" alt="">
+              </button>
+            </div>
+            <div class="character-scroll" id="characterScroll"></div>
+          </div>
+        </div>
+
+        <div id="listMessage" class="list-message" style="display:none;">正在加载角色...</div>
+        <button id="createCharacterButton" type="button" style="display:none;">创建角色</button>
+        <div id="characterGrid" style="display:none;"></div>
+      </section>
+
+      <section id="createView" class="phone-shell figma-create" aria-label="创建角色" hidden>
+        <header class="create-header">
+          <button id="createBackButton" class="create-back" type="button" aria-label="返回">‹</button>
+          <h1>创建角色</h1>
+          <span></span>
+        </header>
+
+        <form id="characterForm" class="create-body" autocomplete="off">
+          <!-- Avatar -->
+          <div class="cf-avatar-section">
+            <span class="cf-label">Ta的形象<span class="cf-required">*</span></span>
+            <label class="cf-avatar-picker">
+              <input id="avatarInput" type="file" accept="image/*" />
+              <div id="avatarPreview" class="cf-avatar-preview">
+                <img src="./assets/avatar_placeholder.png" class="cf-avatar-placeholder-img" id="avatarPlaceholderImg" alt="">
+              </div>
+            </label>
+          </div>
+
+          <!-- Name -->
+          <div class="cf-field">
+            <span class="cf-label">姓名<span class="cf-required">*</span></span>
+            <input id="characterNameInput" class="cf-input" name="name" type="text" placeholder="给Ta起个名字吧..." />
+          </div>
+
+          <!-- Gender -->
+          <div class="cf-field">
+            <span class="cf-label">性别</span>
+            <div class="cf-gender-group">
+              <button type="button" class="cf-gender-chip" data-gender="男性">男性</button>
+              <button type="button" class="cf-gender-chip" data-gender="女性">女性</button>
+              <button type="button" class="cf-gender-chip active" data-gender="其他">其他</button>
+            </div>
+            <select id="genderInput" name="gender_select" style="display:none;">
+              <option value="其他" selected>其他</option>
+              <option value="女">女</option>
+              <option value="男">男</option>
+            </select>
+          </div>
+
+          <div id="createFields" class="cf-fields"></div>
+
+          <p id="createMessage" class="cf-message" role="status" aria-live="polite"></p>
+        </form>
+        <div class="cf-submit-wrap">
+          <button id="submitCharacterButton" class="cf-submit" type="submit">完成</button>
+        </div>
+      </section>
+
+      <!-- Detail view removed -->
+    </main>
+
+    <script src="./home-vrm.js?v=20260612-6"></script>
+    <script src="./app.js?v=20260612-6"></script>
+  </body>
+</html>

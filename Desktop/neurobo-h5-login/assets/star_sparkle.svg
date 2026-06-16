@@ -1,0 +1,31 @@
+<svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 68.3344 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 671">
+<path id="Vector 343" d="M58.373 0.785589L55.082 9.62819L47.2377 10.939L54.6725 14.6359L56.8188 25.8208L59.6063 15.7375L67.0656 12.7557L60.0961 9.55985L58.373 0.785589Z" fill="var(--fill-0, #FFEA30)"/>
+<path id="Vector 342" d="M37.3649 14.6776L23.5452 26.6852L7.16085 20.8759L13.9197 35.7067L4.20391 47.7939L21.6806 47.7044L33.3216 57.9806L36.0544 43.8903L47.128 37.147L35.8038 32.9735L37.3649 14.6776Z" fill="var(--fill-0, #A1D7FF)"/>
+<g id="Mask group">
+<mask id="mask0_0_93" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="4" y="14" width="44" height="44">
+<path id="Vector 345" d="M37.3649 14.6776L23.5452 26.6852L7.16085 20.8759L13.9197 35.7067L4.20391 47.7939L21.6806 47.7044L33.3216 57.9806L36.0544 43.8903L47.128 37.147L35.8038 32.9735L37.3649 14.6776Z" fill="var(--fill-0, #5AAAFF)"/>
+</mask>
+<g mask="url(#mask0_0_93)">
+<g id="Group 588">
+<line id="Line 48" x1="15.2233" y1="-9.358" x2="72.5423" y2="37.8765" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 49" x1="10.6147" y1="-3.76604" x2="67.9337" y2="43.4685" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 50" x1="6.0067" y1="1.82593" x2="63.3258" y2="49.0605" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 51" x1="1.39873" y1="7.42044" x2="58.7178" y2="54.655" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 52" x1="-3.20924" y1="13.0099" x2="54.1098" y2="60.2444" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 53" x1="-7.81721" y1="18.6031" x2="49.5019" y2="65.8376" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 54" x1="-12.4261" y1="24.1951" x2="44.8929" y2="71.4296" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 55" x1="-17.0341" y1="29.787" x2="40.285" y2="77.0216" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 56" x1="71.132" y1="23.2457" x2="23.8975" y2="80.5648" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 57" x1="65.5399" y1="18.6387" x2="18.3054" y2="75.9578" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 58" x1="59.9475" y1="14.0304" x2="12.7129" y2="71.3495" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 59" x1="54.3555" y1="9.42339" x2="7.12094" y2="66.7425" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 60" x1="48.7624" y1="4.81383" x2="1.52786" y2="62.1329" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 61" x1="43.1709" y1="0.205546" x2="-4.06362" y2="57.5246" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 62" x1="37.5783" y1="-4.40275" x2="-9.65622" y2="52.9163" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+<line id="Line 63" x1="31.9864" y1="-9.00976" x2="-15.2482" y2="48.3093" stroke="var(--stroke-0, white)" stroke-opacity="0.55" stroke-width="2.76449"/>
+</g>
+</g>
+</g>
+</g>
+</svg>

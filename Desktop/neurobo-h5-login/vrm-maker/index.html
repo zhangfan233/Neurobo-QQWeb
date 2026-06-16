@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<script>
+(function () {
+  function lockWeChatFontSize() {
+    if (typeof WeixinJSBridge === "undefined") return;
+    try {
+      WeixinJSBridge.invoke("setFontSizeCallback", { fontSize: 0 });
+      WeixinJSBridge.on("menu:setfont", function () {
+        WeixinJSBridge.invoke("setFontSizeCallback", { fontSize: 0 });
+      });
+    } catch (e) {}
+  }
+  lockWeChatFontSize();
+  document.addEventListener("WeixinJSBridgeReady", lockWeChatFontSize, false);
+})();
+</script>
+<style>html,body{-webkit-text-size-adjust:none!important;text-size-adjust:none!important}@keyframes vrm-spin{to{transform:rotate(360deg)}}</style>
+<title>Goobo Maker</title>
+<script src="assets/common/js/pixi.min.js"></script>
+<style>
+:root {
+  --brown: #453139;
+  --pink-tab: #e684ac;
+  --blue-light: #bbedf9;
+  --blue-bg: #eefbff;
+  --blue-selected: #78c5df;
+  --pink-dark: #e8558a;
+  --bg: #ffe8f0;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { -webkit-text-size-adjust:none!important; text-size-adjust:none!important; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, 'Hiragino Maru Gothic Pro', 'Rounded Mplus 1c', sans-serif;
+  background: #dfe2e7;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+}
+#app {
+  width: min(100%, 430px);
+  height: 100vh;
+  height: 100dvh;
+  background: #f5f0ec;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 431px) {
+  #app { box-shadow: 0 20px 70px rgba(34,31,38,0.12); }
+}
+.header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  padding-top: max(8px, env(safe-area-inset-top));
+  background: #f5f0ec;
+}
+.header h1 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #333;
+  letter-spacing: 1px;
+}
+.header-back {
+  width: 40px; height: 40px; border: none; background: transparent;
+  font-size: 28px; color: #333; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.header-done {
+  height: 32px; padding: 0 16px; border: none; border-radius: 16px;
+  background: #d0cacc; color: #fff; font-size: 14px; font-weight: 600;
+  cursor: not-allowed; display: flex; align-items: center; justify-content: center;
+  transition: background .2s;
+}
+.header-done.active {
+  background: #f86885; cursor: pointer;
+}
+.canvas-wrap {
+  position: relative; width: 100%; aspect-ratio: 1;
+  flex-shrink: 0; background: transparent; overflow: visible;
+}
+.oc-bg {
+  position: absolute; top: 0; left: 50%;
+  transform: translateX(-50%) scaleY(0.9);
+  transform-origin: top center;
+  width: 50%; height: auto; z-index: 0; pointer-events: none;
+}
+#vrm-canvas {
+  display: block; width: 100%; height: 100%;
+  position: absolute; top: 0; left: 0; z-index: 1; touch-action: none;
+}
+.cat-col {
+  position: absolute; top: calc(10px + var(--cat-btn-size, 44px) / 2); bottom: 40px;
+  display: flex; flex-direction: column; gap: 10px; z-index: 10;
+}
+.cat-col.left { left: 10px; }
+.cat-col.right { right: 10px; }
+.cat-btn {
+  width: var(--cat-btn-size); height: var(--cat-btn-size);
+  border: none; border-radius: 0;
+  background: url('btn_bg_n.png') center/contain no-repeat;
+  background-color: transparent;
+  font-size: 12px; font-weight: 900; color: var(--brown);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  padding: 0; line-height: 1.3; flex-shrink: 0;
+}
+.cat-btn.active {
+  background: url('btn_bg_s.png') center/contain no-repeat;
+  background-color: transparent; color: #fff;
+}
+.cat-btn:hover { opacity: 0.85; }
+.cat-btn.avatar-placeholder {
+  width: var(--cat-btn-size); height: var(--cat-btn-size);
+  background: transparent; border: none;
+  font-size: 11px; color: #999; cursor: default;
+  overflow: visible; border-radius: 0; padding: 0;
+  position: relative; display: flex; align-items: center; justify-content: center;
+}
+.cat-btn.avatar-placeholder::after {
+  content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: url('head_bg.png') center/contain no-repeat;
+  pointer-events: none; z-index: 1;
+}
+.cat-btn.avatar-placeholder img {
+  width: 100%; height: 100%; object-fit: cover;
+  display: block; border-radius: 50%; position: relative; z-index: 0;
+}
+.sub-tabs {
+  display: none; padding: 10px 8px; gap: 6px;
+  background: var(--blue-bg); flex-wrap: wrap; justify-content: center; flex-shrink: 0;
+}
+.sub-tabs.visible { display: flex; }
+.sub-tabs button {
+  padding: 6px 14px; border: 3px solid var(--brown); border-radius: 24px;
+  background: var(--blue-light); font-size: 13px; font-weight: bold;
+  color: var(--brown); cursor: pointer;
+}
+.sub-tabs button.active { background: var(--brown); color: #fff; }
+.color-bar-wrap {
+  flex-shrink: 0; position: relative; background: transparent; z-index: 20;
+  height: 0; overflow: hidden;
+}
+.color-bar {
+  display: flex; align-items: center; width: 100%;
+  position: relative; z-index: 1; background: transparent;
+}
+.color-bg {
+  width: 100%; height: auto; display: block;
+  position: absolute; top: 50%; left: 0;
+  transform: translateY(-50%); z-index: 0; pointer-events: none;
+}
+.color-bar .color-icon-btn {
+  width: 60px; height: 42px; flex-shrink: 0; border: none;
+  position: relative; background: transparent; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.color-bar .color-icon-btn::after {
+  content: ''; position: absolute; right: 0; top: 5px; bottom: 5px;
+  width: 1px; border-right: 1px dashed #A09296;
+}
+.color-bar .color-icon-btn img { height: 28px; object-fit: contain; pointer-events: none; }
+.color-bar .color-dots {
+  display: flex; align-items: center;
+  margin-left: 16px; margin-right: 22px; gap: 12px; flex: 1;
+}
+.color-bar .color-dot {
+  flex: 1; aspect-ratio: 1; max-width: 36px;
+  border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+}
+.color-bar .color-dot:hover { transform: scale(1.12); }
+.color-bar .color-dot.selected { border-color: #fff; box-shadow: 0 0 0 2px #F86885; }
+.parts-grid {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 15px 16px 10px;
+  flex: 1; overflow-y: auto; background: transparent; align-content: flex-start;
+}
+.parts-grid::-webkit-scrollbar { width: 6px; }
+.parts-grid::-webkit-scrollbar-thumb { background: #aaa; border-radius: 4px; }
+.part-item {
+  width: calc((100% - 12px) / 3); aspect-ratio: 1; height: auto;
+  background: rgba(160, 146, 150, 0.1); cursor: pointer;
+  overflow: hidden; position: relative; border-radius: 10px;
+}
+.part-item-placeholder {
+  background: rgba(160, 146, 150, 0.2); cursor: default; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: rgba(0,0,0,0.35); font-weight: 500;
+}
+.part-item.selected { background: rgba(160, 146, 150, 0.2); }
+.part-item img.parts {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  position: absolute; top: 0; left: 0; pointer-events: none;
+}
+.part-item .none-label {
+  font-size: 11px; color: #666; position: absolute;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+}
+.bottom-area {
+  flex: 1; position: relative; overflow: hidden;
+  display: flex; flex-direction: column;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.25) 3.5%, rgba(255,255,255,0.65) 41%);
+  border: 1px solid rgba(255,255,255,0.88);
+  border-bottom: none;
+}
+.color-panel {
+  display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: #FFF5F5; z-index: 10; justify-content: center; align-items: center;
+}
+.color-panel.visible { display: flex; }
+.color-swatches { display: none; }
+.slider-cards {
+  display: flex; flex-direction: column; gap: 18px; width: 100%; padding: 0 20px;
+}
+.slider-card {
+  height: 85px; border-radius: 8px; background: #fff;
+  border: 2px solid #E6E8FE; display: flex; flex-direction: column;
+  padding: 14px 30px 16px; justify-content: space-between;
+}
+.custom-slider {
+  position: relative; width: 100%; height: 24px; margin-top: 3px;
+  touch-action: none; cursor: pointer;
+}
+.custom-slider .slider-track {
+  position: absolute; top: 50%; left: 0; right: 0; height: 6px;
+  background: #ECE9EA; border-radius: 3px; transform: translateY(-50%);
+}
+.custom-slider .slider-fill {
+  position: absolute; top: 50%; left: 0; height: 6px;
+  background: #DDD8D9; border-radius: 3px; width: 50%; transform: translateY(-50%);
+}
+.custom-slider .slider-thumb {
+  position: absolute; top: 50%; width: 16px; height: 24px;
+  background: url('slide_dot.png') center/contain no-repeat;
+  transform: translate(-50%, -50%); left: 50%;
+}
+.slider-title {
+  position: relative; display: flex; align-items: center; justify-content: center;
+}
+.slider-title label {
+  color: #000; text-align: center; font-size: 15px; font-weight: 520;
+  line-height: normal; position: relative; z-index: 1;
+}
+.slider-title .title-line {
+  width: 70px; height: 12px; position: absolute; bottom: -5px;
+  left: 50%; transform: translateX(-50%); z-index: 0; display: block;
+}
+.wallpaper-panel {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  z-index: 200; justify-content: center; align-items: center;
+}
+.wallpaper-panel.visible { display: flex; }
+.wallpaper-card {
+  background: #fff; border-radius: 20px; padding: 16px;
+  width: 90%; max-width: 400px; max-height: 80vh; overflow-y: auto;
+}
+.wallpaper-card h3 { text-align: center; color: var(--pink-dark); margin-bottom: 10px; }
+.wallpaper-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.wallpaper-grid img {
+  width: 100%; aspect-ratio: 1; object-fit: cover;
+  border-radius: 8px; border: 2px solid #eee; cursor: pointer;
+}
+.wallpaper-btns { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
+.wallpaper-btns button {
+  padding: 8px 24px; border-radius: 20px; border: 2px solid #eee;
+  background: #fff; cursor: pointer; font-size: 13px;
+}
+.wallpaper-btns button.primary { background: var(--pink-dark); color: #fff; border-color: var(--pink-dark); }
+.download-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  z-index: 300; justify-content: center; align-items: center;
+}
+.download-overlay.visible { display: flex; }
+.download-card {
+  background: #fff; border-radius: 20px; padding: 20px;
+  text-align: center; max-width: 350px; width: 90%;
+}
+.download-card h3 { color: var(--pink-dark); margin-bottom: 10px; }
+.download-card .preview-img {
+  width: 220px; height: 220px; border-radius: 12px; border: 2px solid #eee;
+  margin: 10px auto; display: block;
+}
+.download-card .dl-btns { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+.download-card button {
+  padding: 10px 22px; border-radius: 20px; border: 2px solid #eee;
+  background: #fff; cursor: pointer; font-size: 13px;
+}
+.download-card button.primary { background: var(--pink-dark); color: #fff; border-color: var(--pink-dark); }
+
+/* ========== Generate panel ========== */
+.gen-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  z-index: 400; justify-content: center; align-items: center;
+}
+.gen-overlay.visible { display: flex; }
+.gen-card {
+  background: #fff; border-radius: 20px; padding: 20px;
+  width: 90%; max-width: 400px; max-height: 85vh; overflow-y: auto;
+}
+.gen-card h3 { text-align: center; color: var(--pink-dark); margin-bottom: 14px; font-size: 17px; }
+.gen-upload-area {
+  width: 100%; aspect-ratio: 4/3; border: 2px dashed #ddd; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; overflow: hidden; position: relative; background: #fafafa;
+}
+.gen-upload-area img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.gen-upload-area .placeholder { color: #aaa; font-size: 14px; text-align: center; }
+.gen-status {
+  margin-top: 12px; text-align: center; font-size: 13px; color: #777;
+  min-height: 20px;
+}
+.gen-status.error { color: #d14b45; }
+.gen-status.success { color: #2c8f5b; }
+.gen-btns {
+  display: flex; gap: 10px; justify-content: center; margin-top: 14px;
+}
+.gen-btns button {
+  padding: 10px 24px; border-radius: 18px; border: 2px solid #eee;
+  background: #fff; cursor: pointer; font-size: 14px; font-weight: 600;
+}
+.gen-btns button.primary {
+  background: var(--pink-dark); color: #fff; border-color: var(--pink-dark);
+}
+.gen-btns button:disabled { opacity: 0.5; cursor: not-allowed; }
+.gen-result { margin-top: 14px; text-align: center; }
+.gen-result img {
+  max-width: 100%; border-radius: 14px; border: 1px solid #eee;
+}
+.gen-result .gen-text {
+  margin-top: 10px; padding: 12px; background: #f9f5f5; border-radius: 12px;
+  font-size: 14px; color: #333; line-height: 1.6; text-align: left;
+}
+
+/* VRM switch panel */
+.vrm-switch-panel {
+  display:none; flex-direction:column; position:absolute;
+  inset:0; background:#fff; z-index:5;
+}
+.vrm-switch-panel.visible { display:flex; }
+.vrm-tabs {
+  display:flex; flex-shrink:0; border-bottom:1px solid #eee;
+}
+.vrm-tab {
+  flex:1; height:42px; border:none; background:transparent;
+  font-size:14px; font-weight:600; color:#999; cursor:pointer;
+  border-bottom:2px solid transparent; transition:all .15s;
+}
+.vrm-tab.active { color:var(--pink-dark); border-bottom-color:var(--pink-dark); }
+.vrm-options {
+  flex:1; overflow-y:auto; padding:12px;
+  display:flex; flex-wrap:wrap; gap:10px; align-content:flex-start;
+}
+.vrm-opt-btn {
+  height:38px; padding:0 16px; border:2px solid #eee; border-radius:19px;
+  background:#fafafa; font-size:13px; font-weight:600; color:#423538;
+  cursor:pointer; transition:all .15s; white-space:nowrap;
+}
+.vrm-opt-btn:active { transform:scale(.95); }
+.vrm-opt-btn.active { border-color:var(--pink-dark); background:#fff0f4; color:var(--pink-dark); }
+
+/* Color wheel inline row */
+.color-wheel-btn { position:relative; background:none !important; border:none !important; }
+.color-wheel-btn > img { border-radius:50%; }
+.inline-color-row {
+  position:absolute; left:100%; top:50%; transform:translateY(-50%);
+  display:flex; align-items:center; gap:8px; padding:4px 8px;
+  white-space:nowrap; z-index:20;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.inline-color-row.show { opacity:1; pointer-events:auto; }
+.inline-color-dot {
+  width:28px; height:28px; border-radius:50%; border:2px solid transparent;
+  cursor:pointer; flex-shrink:0; transition:transform .15s;
+}
+.inline-color-dot:active { transform:scale(1.15); }
+.inline-color-dot.selected { border-color:#fff; box-shadow:0 0 0 2px #F86885; }
+
+/* Loading overlay */
+.vrm-loading-overlay {
+  position:fixed; inset:0; z-index:999;
+  background:rgba(255,255,255,0.7);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:12px; opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.vrm-loading-overlay.show { opacity:1; pointer-events:auto; }
+.vrm-loading-spinner {
+  width:36px; height:36px;
+  border:3px solid rgba(232,85,138,0.2); border-top-color:#e8558a;
+  border-radius:50%; animation:vrm-spin .8s linear infinite;
+}
+@keyframes vrm-spin { to { transform:rotate(360deg); } }
+.vrm-loading-text { font-size:14px; color:#716467; font-weight:500; }
+</style>
+</head>
+<body>
+
+<div id="vrmLoadingOverlay" style="position:fixed;inset:0;z-index:999;background:rgba(255,255,255,0.85);display:flex;align-items:center;justify-content:center;">
+  <div style="width:36px;height:36px;border:3px solid rgba(232,85,138,0.2);border-top-color:#e8558a;border-radius:50%;animation:vrm-spin .8s linear infinite;"></div>
+</div>
+
+<img class="global-top-bg" src="../assets/top_stripes.png" alt="" style="position:fixed;top:0;left:0;width:100%;height:auto;pointer-events:none;z-index:999;opacity:0.5;">
+<div id="app">
+  <header class="header">
+    <button class="header-back" id="btnBack" type="button" aria-label="返回">‹</button>
+    <h1>角色形象</h1>
+    <button class="header-done" id="btnDone" type="button" aria-label="完成">完成</button>
+  </header>
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="vrm-canvas"></canvas>
+    <div class="cat-col left" id="catColLeft"></div>
+    <div class="cat-col right" id="catColRight"></div>
+  </div>
+  <div class="color-bar-wrap">
+    <div class="color-bar" id="colorBar">
+      <button class="color-icon-btn" id="btnColor"><img src="color_btn.png"></button>
+      <div class="color-dots" id="colorDots"></div>
+    </div>
+    <img class="color-bg" src="color_bg.png">
+  </div>
+  <div class="sub-tabs" id="subTabs"></div>
+  <div class="bottom-area">
+    <div class="color-panel" id="colorPanel">
+      <div class="color-swatches" id="colorSwatches" style="display:none;"></div>
+      <div class="slider-cards">
+        <div class="slider-card">
+          <div class="slider-title"><label>饱和度</label><img class="title-line" src="color_title_line.png"></div>
+          <div class="custom-slider" id="sliderSat" data-value="50">
+            <div class="slider-track"></div>
+            <div class="slider-fill"></div>
+            <div class="slider-thumb"></div>
+          </div>
+        </div>
+        <div class="slider-card">
+          <div class="slider-title"><label>明度</label><img class="title-line" src="color_title_line.png"></div>
+          <div class="custom-slider" id="sliderBri" data-value="50">
+            <div class="slider-track"></div>
+            <div class="slider-fill"></div>
+            <div class="slider-thumb"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="parts-grid" id="partsGrid"></div>
+    <!-- VRM switch panel (hidden for now) -->
+    <div class="vrm-switch-panel" id="vrmSwitchPanel" style="display:none!important;"></div>
+  </div>
+</div>
+
+<!-- Hidden PixiJS canvas for parts compositing / export -->
+<canvas id="pixiCanvas" style="display:none;" width="1200" height="1200"></canvas>
+
+<!-- Wallpaper selection -->
+<div class="wallpaper-panel" id="wallpaperPanel">
+  <div class="wallpaper-card">
+    <h3>选择背景</h3>
+    <div class="wallpaper-grid" id="wallpaperGrid"></div>
+    <div class="wallpaper-btns">
+      <button id="wallpaperNone">无背景</button>
+      <button class="primary" id="wallpaperOk">确定！</button>
+    </div>
+  </div>
+</div>
+
+<!-- Download overlay -->
+<div class="download-overlay" id="downloadOverlay">
+  <div class="download-card">
+    <h3>完成啦！</h3>
+    <canvas class="preview-img" id="previewCanvas" width="1200" height="1200"></canvas>
+    <div class="dl-btns">
+      <button class="primary" id="btnDownload">下载</button>
+      <button id="btnBackToEdit">返回</button>
+    </div>
+  </div>
+</div>
+
+<!-- VRM 3D engine -->
+<script defer src="./bundle.js?v=20260611"></script>
+
+<script>
+// ==============================
+// Custom Slider
+// ==============================
+class CustomSlider {
+  constructor(el, onChange) {
+    this.el = el;
+    this.fill = el.querySelector('.slider-fill');
+    this.thumb = el.querySelector('.slider-thumb');
+    this._value = parseInt(el.dataset.value) || 50;
+    this.onChange = onChange;
+    this._dragging = false;
+    this._update();
+
+    el.addEventListener('pointerdown', (e) => this._start(e));
+    document.addEventListener('pointermove', (e) => this._move(e));
+    document.addEventListener('pointerup', () => this._end());
+  }
+
+  get value() { return this._value; }
+  set value(v) {
+    this._value = Math.max(0, Math.min(100, v));
+    this._update();
+  }
+
+  _update() {
+    const pct = this._value + '%';
+    this.fill.style.width = pct;
+    this.thumb.style.left = pct;
+  }
+
+  _start(e) {
+    this._dragging = true;
+    this.el.setPointerCapture(e.pointerId);
+    this._calc(e);
+  }
+
+  _move(e) {
+    if (!this._dragging) return;
+    this._calc(e);
+  }
+
+  _end() {
+    this._dragging = false;
+  }
+
+  _calc(e) {
+    const rect = this.el.getBoundingClientRect();
+    let pct = (e.clientX - rect.left) / rect.width * 100;
+    pct = Math.max(0, Math.min(100, pct));
+    this._value = Math.round(pct);
+    this._update();
+    if (this.onChange) this.onChange(this._value);
+  }
+}
+
+// ==============================
+// Chibi Maker App (PixiJS hidden, UI controls visible)
+// ==============================
+
+const PALETTE = [
+  { hex:'#FF6E71', r:255, g:110, b:113, highSat:{r:255,g:40,b:43},  lowSat: null },
+  { hex:'#FFB584', r:255, g:181, b:132, highSat:{r:255,g:130,b:50}, lowSat: null },
+  { hex:'#FFE387', r:255, g:227, b:135, highSat:{r:255,g:215,b:40}, lowSat: null },
+  { hex:'#D2F49F', r:210, g:244, b:159, highSat:{r:170,g:240,b:60},  lowSat: null },
+  { hex:'#9CD9FE', r:156, g:217, b:254, highSat:{r:60,g:190,b:255}, lowSat: null },
+  { hex:'#ACA8F0', r:172, g:168, b:240, highSat:{r:120,g:110,b:255},  lowSat: null },
+  { hex:'#FFC1CA', r:255, g:193, b:202, highSat:{r:255,g:130,b:150}, lowSat: null },
+  { hex:'#61646D', r:97,  g:100, b:109, highSat:{r:60,g:60,b:80},   lowSat: null },
+];
+PALETTE.forEach(p => p.lowSat = (p.r + p.g + p.b) / 3);
+
+class App {
+  constructor(config) {
+    this.config = config;
+    this.partsSetting = config.partsSetting;
+    this.wallpapers = config.wallpaperSetting || [];
+
+    // PixiJS app (hidden, for compositing/export only)
+    this.pixiApp = new PIXI.Application({
+      view: document.getElementById('pixiCanvas'),
+      width: 1200, height: 1200,
+      transparent: true,
+      autoStart: false,
+      antialias: true,
+      preserveDrawingBuffer: true,
+    });
+
+    this.partsState = {};
+    this.history = [];
+
+    this.allCategories = [];
+    this.partsSetting.forEach(tab => {
+      if (tab.tab) {
+        tab.tab.forEach(sub => this.allCategories.push(sub));
+      } else {
+        this.allCategories.push(tab);
+      }
+    });
+
+    this.allCategories.forEach(cat => {
+      const container = new PIXI.Container();
+      const filter = new PIXI.filters.ColorMatrixFilter();
+      this.partsState[cat.partsCategoryId] = {
+        container,
+        cMatrixFilter: filter,
+        selectedItem: null,
+        isReversed: false,
+        paletteIdx: -1,
+        sat: 0.5,
+        bri: 0.5,
+        zIndex: cat.zIndex,
+        colorChangeDisabled: !!cat.colorChangeDisabled,
+        reverseChangeDisabled: !!cat.reverseChangeDisabled,
+        colorId: cat.colorId,
+        visibleAffects: cat.visibleAffects || null,
+      };
+    });
+
+    this.activeMainTab = 0;
+    this.activeSubTab = 0;
+    this.colorPanelOpen = false;
+    this.selectedWallpaper = null;
+
+    this.initUI();
+    this._calcBtnSize();
+    this.selectCategory(0, 0);
+    if (this._catButtons.length > 0) this._catButtons[0].classList.add('active');
+    this.setDefaults();
+    window.addEventListener('resize', () => this._calcBtnSize());
+  }
+
+  _calcBtnSize() {
+    const wrap = document.getElementById('canvasWrap');
+    const h = wrap.clientHeight;
+    const size = Math.floor((h - 17 - 50 - 4 * 14) / 5);
+    wrap.style.setProperty('--cat-btn-size', size + 'px');
+  }
+
+  initUI() {
+    const leftEl = document.getElementById('catColLeft');
+    const rightEl = document.getElementById('catColRight');
+
+    const leftItems = [
+      { img: 'choose_btn_0.png', action: () => this.selectCategory(0, 0), isHair: true },
+      { img: 'choose_btn_1.png', action: () => this.selectCategory(0, 1), isHair: true },
+      { img: 'choose_btn_2.png', action: () => this.selectCategory(0, 2), isHair: true },
+      { img: 'choose_btn_3.png', action: () => this.selectCategory(0, 4), isHair: true },
+      // Body color (choose_btn_4) hidden — replaced by color wheel below
+    ];
+
+    const rightItems = [
+      { img: 'choose_btn_5.png', action: () => this.selectCategory(1, -1) },
+      { img: 'choose_btn_6.png', action: () => this.selectCategory(2, -1) },
+      { img: 'choose_btn_7.png', action: () => this.selectCategory(3, -1) },
+      { img: 'choose_btn_8.png', action: () => this.selectCategory(5, 0) },
+      // Avatar placeholder hidden
+    ];
+
+    this._catButtons = [];
+
+    leftItems.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'cat-btn';
+      const img = document.createElement('img');
+      img.src = item.img;
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;pointer-events:none;';
+      btn.appendChild(img);
+      btn.onclick = () => { item.action(); this._updateCatBtnActive(btn); };
+      leftEl.appendChild(btn);
+      this._catButtons.push(btn);
+    });
+
+    rightItems.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'cat-btn';
+      const img = document.createElement('img');
+      img.src = item.img;
+      img.style.cssText = 'width:100%;height:100%;object-fit:contain;pointer-events:none;';
+      btn.appendChild(img);
+      btn.onclick = () => { item.action(); this._updateCatBtnActive(btn); };
+      rightEl.appendChild(btn);
+      this._catButtons.push(btn);
+    });
+
+    // Color wheel button (replaces body color + avatar)
+    const colorWheelBtn = document.createElement('button');
+    colorWheelBtn.className = 'cat-btn color-wheel-btn';
+    colorWheelBtn.id = 'colorWheelBtn';
+    colorWheelBtn.innerHTML = '<img src="color_wheel.png" style="width:70%;height:70%;object-fit:contain;pointer-events:none;border-radius:50%;">';
+    colorWheelBtn.onclick = () => this._toggleInlineColors();
+    leftEl.appendChild(colorWheelBtn);
+    this._colorWheelBtn = colorWheelBtn;
+
+    // Color swatches
+    const swEl = document.getElementById('colorSwatches');
+    PALETTE.forEach((p, i) => {
+      const sw = document.createElement('div');
+      sw.className = 'color-swatch';
+      sw.style.backgroundColor = p.hex;
+      sw.onclick = () => this.selectPaletteColor(i);
+      swEl.appendChild(sw);
+    });
+
+    // Color dots
+    const dotsEl = document.getElementById('colorDots');
+    PALETTE.forEach((p, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'color-dot';
+      dot.style.backgroundColor = p.hex;
+      dot.onclick = () => {
+        this.selectPaletteColor(i);
+        dotsEl.querySelectorAll('.color-dot').forEach((d, j) => d.classList.toggle('selected', j === i));
+      };
+      dotsEl.appendChild(dot);
+    });
+
+    // Wallpaper grid
+    const wGrid = document.getElementById('wallpaperGrid');
+    this.wallpapers.forEach(wp => {
+      const img = document.createElement('img');
+      img.src = wp.url;
+      img.dataset.id = wp.wallpaperId;
+      img.onclick = () => {
+        wGrid.querySelectorAll('img').forEach(i => i.classList.remove('selected'));
+        img.classList.add('selected');
+        this.selectedWallpaper = wp.url;
+      };
+      wGrid.appendChild(img);
+    });
+
+    // Events
+    // Header buttons
+    document.getElementById('btnBack').onclick = () => {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.back) {
+        window.webkit.messageHandlers.back.postMessage('back');
+      } else if (window.history.length > 1) {
+        window.location.replace('../index.html');
+      } else {
+        window.location.replace('../index.html');
+      }
+    };
+    // IndexedDB helpers for pending VRM storage
+    function openVrmDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('vrmPending', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('blobs');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function savePendingVrm(blob) {
+      const db = await openVrmDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('blobs', 'readwrite');
+        tx.objectStore('blobs').put(blob, 'pendingVrm');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    document.getElementById('btnDone').onclick = async () => {
+      const btn = document.getElementById('btnDone');
+      if (!btn.classList.contains('active')) return;
+      btn.disabled = true;
+      btn.textContent = '...';
+      const overlay = document.getElementById('vrmLoadingOverlay');
+      overlay.style.display = 'flex';
+
+      try {
+        if (typeof window.exportVrmBlob !== 'function') {
+          throw new Error('VRM导出功能未就绪');
+        }
+        const blob = await window.exportVrmBlob();
+        console.log('[VRM] exported blob:', blob.size, 'bytes');
+
+        const params = new URLSearchParams(window.location.search);
+        const characterId = params.get('characterId');
+
+        if (!characterId) {
+          // No characterId → pre-create mode: store VRM and go to create page
+          await savePendingVrm(blob);
+          console.log('[VRM] saved pending VRM to IndexedDB');
+          window.location.replace('../index.html?pendingVrm=true');
+          return;
+        }
+
+        // Has characterId → upload directly
+        const token = localStorage.getItem('app_token');
+        const env = localStorage.getItem('app_environment_type') || 'production';
+        const hosts = {
+          production: 'https://backend.neurobo.net',
+          development: 'https://dev-backend-new.neurobo.net',
+        };
+        const baseUrl = hosts[env] || hosts.production;
+
+        if (!token) throw new Error('未登录');
+
+        console.log('[VRM] uploading to:', baseUrl + '/api/characters/' + characterId + '/vrm-model');
+        const formData = new FormData();
+        formData.append('model', blob, 'model.vrm');
+
+        const resp = await fetch(baseUrl + '/api/characters/' + encodeURIComponent(characterId) + '/vrm-model', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + token },
+          body: formData,
+        });
+
+        if (!resp.ok) {
+          const errText = await resp.text().catch(() => '');
+          console.error('[VRM] upload response:', resp.status, errText);
+          let errMsg = '上传失败 ' + resp.status;
+          try { const errData = JSON.parse(errText); errMsg = errData.error || errData.message || errData.detail || errMsg; } catch(e) {}
+          throw new Error(errMsg);
+        }
+
+        const data = await resp.json();
+        console.log('[VRM] uploaded:', data.vrm_model_url);
+
+        // Also save switch state (clothes/hair/mouth) to chibi-config
+        try {
+          const switchState = window._getVrmSwitchState ? window._getVrmSwitchState() : {};
+          const configPayload = { vrm_switch_state: switchState };
+          await fetch(baseUrl + '/api/characters/' + encodeURIComponent(characterId) + '/chibi-config', {
+            method: 'PUT',
+            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ config: JSON.stringify(configPayload) }),
+          });
+          console.log('[VRM] saved switch state to chibi-config:', switchState);
+        } catch (e) {
+          console.warn('[VRM] save chibi-config failed:', e);
+        }
+
+        btn.textContent = '✓';
+        btn.style.color = '#2c8f5b';
+
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.save) {
+          window.webkit.messageHandlers.save.postMessage(JSON.stringify({ vrm_model_url: data.vrm_model_url }));
+        } else {
+          // Web: go back to main page
+          window.location.replace('../index.html');
+        }
+      } catch (err) {
+        console.error('[VRM] save failed:', err);
+        alert('保存失败: ' + err.message);
+        btn.textContent = '✓';
+        btn.disabled = false;
+        overlay.style.display = 'none';
+      }
+    };
+
+    document.getElementById('btnColor').onclick = () => this.toggleColorPanel();
+    const sliderCards = document.querySelectorAll('.slider-card');
+    const activateCard = (card) => {
+      sliderCards.forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+    };
+    this.sliderSat = new CustomSlider(document.getElementById('sliderSat'), () => {
+      activateCard(sliderCards[0]);
+      this.onSliderChange();
+    });
+    this.sliderBri = new CustomSlider(document.getElementById('sliderBri'), () => {
+      activateCard(sliderCards[1]);
+      this.onSliderChange();
+    });
+
+    document.getElementById('wallpaperOk').onclick = () => this.finishWithWallpaper();
+    document.getElementById('wallpaperNone').onclick = () => { this.selectedWallpaper = null; this.finishWithWallpaper(); };
+    document.getElementById('btnDownload').onclick = () => this.download();
+    document.getElementById('btnBackToEdit').onclick = () => {
+      document.getElementById('downloadOverlay').classList.remove('visible');
+    };
+  }
+
+  setDefaults() {
+    const defaults = ['skin', 'eye', 'eyebrow', 'mouth', 'hair_top', 'hair_front', 'tops', 'bottoms'];
+    this.allCategories.forEach(cat => {
+      if (defaults.includes(cat.partsCategoryId)) {
+        const firstReal = cat.item.find(it => !it.text && it.layer && it.layer.length > 0 && it.layer[0].url);
+        if (firstReal) this.selectItem(cat.partsCategoryId, firstReal);
+      }
+    });
+  }
+
+  _updateCatBtnActive(activeBtn) {
+    this._catButtons.forEach(b => b.classList.remove('active'));
+    activeBtn.classList.add('active');
+    // Show/hide color wheel based on whether it's a hair tab
+    this._updateColorWheelVisibility();
+  }
+
+  _updateColorWheelVisibility() {
+    const btn = this._colorWheelBtn;
+    if (!btn) return;
+    // Hair categories: mainTab 0 (all sub tabs)
+    const isHair = this.activeMainTab === 0;
+    btn.style.display = isHair ? '' : 'none';
+    // Hide inline colors when switching away
+    if (!isHair) {
+      const row = document.getElementById('inlineColorRow');
+      if (row) row.classList.remove('show');
+    }
+  }
+
+  _toggleInlineColors() {
+    let row = document.getElementById('inlineColorRow');
+    if (!row) {
+      // Create inline color dots row
+      row = document.createElement('div');
+      row.className = 'inline-color-row';
+      row.id = 'inlineColorRow';
+      PALETTE.forEach((p, i) => {
+        const dot = document.createElement('div');
+        dot.className = 'inline-color-dot';
+        dot.style.backgroundColor = p.hex;
+        if (i === this.activePaletteIndex) dot.classList.add('selected');
+        dot.onclick = (e) => {
+          e.stopPropagation();
+          this.selectPaletteColor(i);
+          row.querySelectorAll('.inline-color-dot').forEach(d => d.classList.remove('selected'));
+          dot.classList.add('selected');
+        };
+        row.appendChild(dot);
+      });
+      this._colorWheelBtn.appendChild(row);
+    }
+    row.classList.toggle('show');
+  }
+
+  selectCategory(mainIdx, subIdx) {
+    this.activeMainTab = mainIdx;
+    this.activeSubTab = subIdx >= 0 ? subIdx : 0;
+    document.getElementById('subTabs').innerHTML = '';
+    document.getElementById('subTabs').classList.remove('visible');
+    this.toggleColorPanel(false);
+    this._updateColorWheelVisibility();
+    this.renderParts();
+  }
+
+  getCurrentCategory() {
+    const tab = this.partsSetting[this.activeMainTab];
+    return tab.tab ? tab.tab[this.activeSubTab] : tab;
+  }
+
+  renderParts() {
+    const cat = this.getCurrentCategory();
+    const grid = document.getElementById('partsGrid');
+    grid.innerHTML = '';
+    const state = this.partsState[cat.partsCategoryId];
+    const tabThumb = cat.thumbnail || {};
+
+    cat.item.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'part-item';
+
+      const isNone = item.text === '無' || item.text === '无' || (!item.layer || item.layer.length === 0 || !item.layer[0].url);
+      const isSelected = state.selectedItem && state.selectedItem.partsId === item.partsId;
+      if (isSelected) div.classList.add('selected');
+
+      if (isNone) {
+        if (item.noneIcon) {
+          const img = document.createElement('img');
+          img.src = item.noneIcon;
+          img.style.cssText = 'width:30%;height:30%;object-fit:contain;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;';
+          div.appendChild(img);
+        } else {
+          const lbl = document.createElement('span');
+          lbl.className = 'none-label';
+          lbl.textContent = item.text || '无';
+          div.appendChild(lbl);
+        }
+      } else {
+        const thumb = item.thumbnail || tabThumb;
+        const transform = thumb.transform || '';
+        const filter = thumb.filter || '';
+
+        item.layer.forEach(layerDef => {
+          if (!layerDef.url) return;
+          const img = document.createElement('img');
+          img.className = 'parts';
+          img.src = layerDef.url;
+          let style = '';
+          if (transform) style += `transform: ${transform};`;
+          if (filter && layerDef.colorChangeable) style += ` filter: ${filter};`;
+          img.setAttribute('style', style);
+          div.appendChild(img);
+        });
+      }
+
+      div.onclick = () => {
+        this.pushHistory();
+        this._userHasEdited = true;
+        document.getElementById('btnDone').classList.add('active');
+        if (isNone) {
+          this.clearItem(cat.partsCategoryId);
+        } else {
+          this.selectItem(cat.partsCategoryId, item);
+        }
+        if (state.visibleAffects) {
+          if (state.visibleAffects.hide) {
+            state.visibleAffects.hide.forEach(id => {
+              const s = this.partsState[id];
+              if (s) s.container.visible = false;
+            });
+          }
+          if (state.visibleAffects.show) {
+            state.visibleAffects.show.forEach(id => {
+              const s = this.partsState[id];
+              if (s) s.container.visible = true;
+            });
+          }
+        }
+        this.renderParts();
+        this.reorderAndRender();
+      };
+      grid.appendChild(div);
+    });
+
+    // If no items, show a single "默认" placeholder
+    if (grid.children.length === 0) {
+      const defCell = document.createElement('div');
+      defCell.className = 'part-item part-item-placeholder';
+      defCell.textContent = '默认';
+      grid.appendChild(defCell);
+    }
+  }
+
+  selectItem(catId, item) {
+    const state = this.partsState[catId];
+    state.selectedItem = item;
+    while (state.container.children.length > 0) {
+      state.container.removeChildAt(0);
+    }
+    state._gen = (state._gen || 0) + 1;
+    const gen = state._gen;
+
+    if (item.layer) {
+      item.layer.forEach(layerDef => {
+        if (!layerDef.url) return;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          if (state._gen !== gen) return;
+          const sprite = new PIXI.Sprite(PIXI.Texture.from(img));
+          if (layerDef.colorChangeable && !state.colorChangeDisabled) {
+            sprite.filters = [state.cMatrixFilter];
+          }
+          state.container.addChild(sprite);
+          this.reorderAndRender();
+        };
+        img.src = layerDef.url;
+      });
+    }
+
+    this.applyColor(catId);
+
+    if (state.isReversed) {
+      state.container.pivot.x = 1200;
+      state.container.scale.x = -1;
+    } else {
+      state.container.pivot.x = 0;
+      state.container.scale.x = 1;
+    }
+
+    this.reorderAndRender();
+  }
+
+  clearItem(catId) {
+    const state = this.partsState[catId];
+    state.selectedItem = null;
+    state._gen = (state._gen || 0) + 1;
+    while (state.container.children.length > 0) {
+      state.container.removeChildAt(0);
+    }
+    this.reorderAndRender();
+  }
+
+  reorderAndRender() {
+    const stage = this.pixiApp.stage;
+    while (stage.children.length) stage.removeChildAt(0);
+
+    const entries = Object.values(this.partsState)
+      .filter(s => s.selectedItem)
+      .sort((a, b) => a.zIndex - b.zIndex);
+
+    entries.forEach(s => {
+      if (s.container.visible !== false) {
+        stage.addChild(s.container);
+      }
+    });
+
+    this.pixiApp.render();
+  }
+
+  applyColor(catId) {
+    const state = this.partsState[catId];
+    if (state.colorChangeDisabled || state.paletteIdx < 0) {
+      state.cMatrixFilter.reset();
+      this.pixiApp.render();
+      return;
+    }
+
+    const palette = PALETTE[state.paletteIdx];
+    const satParam = state.sat * 2 - 1;
+    const briParam = state.bri * 2 - 1;
+
+    let r = palette.r, g = palette.g, b = palette.b;
+    if (satParam >= 0) {
+      r += (palette.highSat.r - r) * satParam;
+      g += (palette.highSat.g - g) * satParam;
+      b += (palette.highSat.b - b) * satParam;
+    } else {
+      r -= (palette.lowSat - r) * satParam;
+      g -= (palette.lowSat - g) * satParam;
+      b -= (palette.lowSat - b) * satParam;
+    }
+    if (briParam >= 0) {
+      r += (255 - r) * briParam;
+      g += (255 - g) * briParam;
+      b += (255 - b) * briParam;
+    } else {
+      r *= (1 + briParam);
+      g *= (1 + briParam);
+      b *= (1 + briParam);
+    }
+
+    r = Math.max(0, Math.min(255, r)) / 255;
+    g = Math.max(0, Math.min(255, g)) / 255;
+    b = Math.max(0, Math.min(255, b)) / 255;
+
+    const m = state.cMatrixFilter.matrix;
+    for (let i = 0; i < 20; i++) m[i] = 0;
+    m[0] = r; m[6] = g; m[12] = b; m[18] = 1;
+    this.pixiApp.render();
+  }
+
+  // Compute palette color as {r,g,b} in 0-1 range
+  _computePaletteRGB(paletteIdx, sat, bri) {
+    const palette = PALETTE[paletteIdx];
+    if (!palette) return { r: 1, g: 1, b: 1 };
+    const satParam = sat * 2 - 1;
+    const briParam = bri * 2 - 1;
+    let r = palette.r, g = palette.g, b = palette.b;
+    if (satParam >= 0) {
+      r += (palette.highSat.r - r) * satParam;
+      g += (palette.highSat.g - g) * satParam;
+      b += (palette.highSat.b - b) * satParam;
+    } else {
+      r -= (palette.lowSat - r) * satParam;
+      g -= (palette.lowSat - g) * satParam;
+      b -= (palette.lowSat - b) * satParam;
+    }
+    if (briParam >= 0) {
+      r += (255 - r) * briParam;
+      g += (255 - g) * briParam;
+      b += (255 - b) * briParam;
+    } else {
+      r *= (1 + briParam); g *= (1 + briParam); b *= (1 + briParam);
+    }
+    return {
+      r: Math.max(0, Math.min(255, r)) / 255,
+      g: Math.max(0, Math.min(255, g)) / 255,
+      b: Math.max(0, Math.min(255, b)) / 255,
+    };
+  }
+
+  // Map UI mainTab index to VRM part key
+  // Left top 4 buttons = mainTab 0 (hair sub-tabs) → 'hair'
+  // Right 2nd button = mainTab 2 (eye) → 'face' (eyes are on face texture)
+  _getVrmPart() {
+    if (this.activeMainTab === 0) return 'hair';
+    if (this.activeMainTab === 2) return 'face';
+    if (this.activeMainTab === 5) return 'clothes';
+    return null;
+  }
+
+  // Apply VRM part color based on current category
+  _applyVrmPartColor() {
+    if (!window.setVrmPartColor) return;
+    const part = this._getVrmPart();
+    if (!part) return;
+    const cat = this.getCurrentCategory();
+    const state = this.partsState[cat.partsCategoryId];
+    if (state.paletteIdx < 0) {
+      if (window.resetVrmPartColor) window.resetVrmPartColor(part);
+      return;
+    }
+    const c = this._computePaletteRGB(state.paletteIdx, state.sat, state.bri);
+    window.setVrmPartColor(part, c.r, c.g, c.b);
+  }
+
+  applyColorToGroup(colorId) {
+    this.allCategories.forEach(cat => {
+      const state = this.partsState[cat.partsCategoryId];
+      if (state.colorId === colorId) {
+        this.applyColor(cat.partsCategoryId);
+      }
+    });
+  }
+
+  selectPaletteColor(idx) {
+    const cat = this.getCurrentCategory();
+    const state = this.partsState[cat.partsCategoryId];
+    if (state.colorChangeDisabled) return;
+    this.pushHistory();
+    this._userHasEdited = true;
+    document.getElementById('btnDone').classList.add('active');
+    const colorId = state.colorId;
+    this.allCategories.forEach(c => {
+      const s = this.partsState[c.partsCategoryId];
+      if (s.colorId === colorId) {
+        s.paletteIdx = idx; s.sat = 0.5; s.bri = 0.5;
+      }
+    });
+    this.sliderSat.value = 50;
+    this.sliderBri.value = 50;
+    this.updateSwatchUI(idx);
+    this.applyColorToGroup(colorId);
+    this._applyVrmPartColor();
+  }
+
+  updateSwatchUI(idx) {
+    document.querySelectorAll('.color-swatch').forEach((el, i) => el.classList.toggle('selected', i === idx));
+  }
+
+  onSliderChange() {
+    const cat = this.getCurrentCategory();
+    const state = this.partsState[cat.partsCategoryId];
+    if (state.colorChangeDisabled) return;
+    if (state.paletteIdx < 0) {
+      this.selectPaletteColor(0);
+      document.querySelectorAll('#colorDots .color-dot').forEach((d, j) => d.classList.toggle('selected', j === 0));
+    }
+    const sat = this.sliderSat.value / 100;
+    const bri = this.sliderBri.value / 100;
+    const colorId = state.colorId;
+    this.allCategories.forEach(c => {
+      const s = this.partsState[c.partsCategoryId];
+      if (s.colorId === colorId) { s.sat = sat; s.bri = bri; }
+    });
+    this.applyColorToGroup(colorId);
+    this._applyVrmPartColor();
+  }
+
+  toggleColorPanel(show) {
+    if (show === undefined) show = !this.colorPanelOpen;
+    this.colorPanelOpen = show;
+    document.getElementById('colorPanel').classList.toggle('visible', show);
+    if (show) {
+      const cat = this.getCurrentCategory();
+      const state = this.partsState[cat.partsCategoryId];
+      this.sliderSat.value = state.sat * 100;
+      this.sliderBri.value = state.bri * 100;
+      this.updateSwatchUI(state.paletteIdx);
+    }
+  }
+
+  pushHistory() {
+    const snap = {};
+    Object.entries(this.partsState).forEach(([k, v]) => {
+      snap[k] = {
+        selectedItemId: v.selectedItem ? v.selectedItem.partsId : null,
+        isReversed: v.isReversed, paletteIdx: v.paletteIdx, sat: v.sat, bri: v.bri,
+      };
+    });
+    this.history.push(snap);
+    if (this.history.length > 30) this.history.shift();
+  }
+
+  // App integration
+  setAvatar(url) {
+    const slot = document.getElementById('avatarSlot');
+    slot.innerHTML = '';
+    if (url) {
+      const img = document.createElement('img');
+      img.src = url; img.alt = 'avatar';
+      slot.appendChild(img);
+    }
+  }
+
+  loadConfig(configObj) {
+    if (typeof configObj === 'string') {
+      try { configObj = JSON.parse(configObj); } catch(e) { return; }
+    }
+    this.allCategories.forEach(cat => { this.clearItem(cat.partsCategoryId); });
+    Object.entries(configObj).forEach(([catId, partConfig]) => {
+      const state = this.partsState[catId];
+      if (!state || !partConfig) return;
+      if (typeof partConfig.paletteIdx === 'number') state.paletteIdx = partConfig.paletteIdx;
+      if (typeof partConfig.sat === 'number') state.sat = partConfig.sat;
+      if (typeof partConfig.bri === 'number') state.bri = partConfig.bri;
+      if (typeof partConfig.isReversed === 'boolean') state.isReversed = partConfig.isReversed;
+      const cat = this.allCategories.find(c => c.partsCategoryId === catId);
+      if (!cat) return;
+      const item = cat.item.find(it => it.partsId === partConfig.partsId);
+      if (item) this.selectItem(catId, item);
+    });
+    this.reorderAndRender();
+    this.renderParts();
+  }
+
+  exportImage() {
+    this.pixiApp.render();
+    const extract = this.pixiApp.renderer.plugins.extract || this.pixiApp.renderer.extract;
+    if (extract) {
+      const pixiCanvas = extract.canvas(this.pixiApp.stage);
+      return pixiCanvas.toDataURL('image/png');
+    }
+    return document.getElementById('pixiCanvas').toDataURL('image/png');
+  }
+
+  exportConfig() {
+    const config = {};
+    this.allCategories.forEach(cat => {
+      const catId = cat.partsCategoryId;
+      const state = this.partsState[catId];
+      if (!state.selectedItem) { config[catId] = null; }
+      else {
+        config[catId] = {
+          partsId: state.selectedItem.partsId,
+          paletteIdx: state.paletteIdx, sat: state.sat, bri: state.bri,
+          isReversed: state.isReversed,
+        };
+      }
+    });
+    return config;
+  }
+
+  showWallpaperSelect() {
+    this.selectedWallpaper = null;
+    document.getElementById('wallpaperGrid').querySelectorAll('img').forEach(i => i.classList.remove('selected'));
+    document.getElementById('wallpaperPanel').classList.add('visible');
+  }
+
+  finishWithWallpaper() {
+    document.getElementById('wallpaperPanel').classList.remove('visible');
+    this.pixiApp.render();
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 1200, 1200);
+    const drawCharacter = () => {
+      const extract = this.pixiApp.renderer.plugins.extract || this.pixiApp.renderer.extract;
+      if (extract) {
+        const pixiCanvas = extract.canvas(this.pixiApp.stage);
+        ctx.drawImage(pixiCanvas, 0, 0, 1200, 1200);
+      } else {
+        ctx.drawImage(document.getElementById('pixiCanvas'), 0, 0, 1200, 1200);
+      }
+      document.getElementById('downloadOverlay').classList.add('visible');
+    };
+    if (this.selectedWallpaper) {
+      const wpImg = new Image();
+      wpImg.onload = () => { ctx.drawImage(wpImg, 0, 0, 1200, 1200); drawCharacter(); };
+      wpImg.src = this.selectedWallpaper;
+    } else {
+      drawCharacter();
+    }
+  }
+
+  download() {
+    const canvas = document.getElementById('previewCanvas');
+    const link = document.createElement('a');
+    link.download = 'my-chibigurumi.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+}
+
+// ========== Boot ==========
+window._pendingSetup = null;
+
+fetch('./assets/parts/json/config.json')
+  .then(r => r.json())
+  .then(config => {
+    // VRM模式：清空所有部件选项，保留分类结构
+    config.partsSetting.forEach(tab => {
+      if (tab.tab) {
+        tab.tab.forEach(sub => { sub.item = []; });
+      } else {
+        tab.item = [];
+      }
+    });
+    window.app = new App(config);
+    if (window._pendingSetup) {
+      window.setupFromApp(window._pendingSetup);
+      window._pendingSetup = null;
+    }
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.webReady) {
+      window.webkit.messageHandlers.webReady.postMessage('ready');
+    }
+  })
+  .catch(err => {
+    console.error('Config load failed:', err);
+  });
+
+// ========== VRM Mesh Switching (inject into parts grid) ==========
+// Maps mainTab+subTab → mesh switch group key
+// Left button 3 (mainTab=0 subTab=2) → tail (双马尾 vs 另一种双马尾)
+// Right button 4 (mainTab=5 subTab=0) → clothes (水手服 vs 公式服)
+const SUB_TAB_TO_PART = {
+  '0_2': 'tail',
+  '3_0': 'mouth',  // 右边第三个按钮 → 嘴型
+  '5_0': 'clothes',
+};
+
+function initVrmMeshSwitching() {
+  console.log('[VRM-UI] waiting for VRM and App...');
+  const check = setInterval(() => {
+    if (typeof window.getMeshParts !== 'function' || !window.app) return;
+    clearInterval(check);
+
+    const parts = window.getMeshParts();
+    console.log('[VRM-UI] mesh parts:', JSON.stringify(parts));
+    console.log('[VRM-UI] SUB_TAB_TO_PART:', JSON.stringify(SUB_TAB_TO_PART));
+    console.log('[VRM-UI] parts keys:', Object.keys(parts));
+    console.log('[VRM-UI] expressions:', window._vrmExpressions);
+
+    // Track active variant per part
+    const activeVariant = {};
+
+    function saveVrmState() {
+      document.getElementById('btnDone').classList.add('active');
+    }
+
+    // Mouth shape options (VRM expressions)
+    const MOUTH_SHAPES = [
+      { label: '默认', expr: null },
+      { label: 'A', expr: 'aa' },
+      { label: 'I', expr: 'ih' },
+      { label: 'U', expr: 'ou' },
+      { label: 'E', expr: 'ee' },
+      { label: 'O', expr: 'oh' },
+    ];
+    let activeMouth = 0; // default
+
+    // Patch renderParts to show VRM mesh buttons for hair/clothes tabs
+    const origRenderParts = window.app.renderParts.bind(window.app);
+    window.app.renderParts = function() {
+      const mainTab = this.activeMainTab;
+      const subTab = this.activeSubTab;
+      const key = mainTab + '_' + subTab;
+      const partKey = SUB_TAB_TO_PART[key];
+
+      // Mouth shapes use expressions, not mesh switching
+      if (partKey === 'mouth') {
+        renderMouthGrid();
+        return;
+      }
+
+      const items = partKey ? (parts[partKey] || []) : null;
+      console.log('[VRM-UI] renderParts key=%s partKey=%s items=%d', key, partKey || 'none', items?.length || 0);
+
+      if (partKey && items && items.length > 0) {
+        renderVrmPartGrid(partKey, items);
+        return;
+      }
+      origRenderParts();
+    };
+
+    function renderMouthGrid() {
+      const grid = document.getElementById('partsGrid');
+      grid.innerHTML = '';
+      MOUTH_SHAPES.forEach((shape, i) => {
+        const div = document.createElement('div');
+        div.className = 'part-item' + (i === activeMouth ? ' selected' : '');
+        div.style.display = 'flex';
+        div.style.alignItems = 'center';
+        div.style.justifyContent = 'center';
+        const label = document.createElement('span');
+        label.style.cssText = 'font-size:15px;font-weight:700;color:#423538;';
+        label.textContent = shape.label;
+        div.appendChild(label);
+        div.onclick = () => {
+          activeMouth = i;
+          MOUTH_SHAPES.forEach(s => { if (s.expr) window.setVrmExpression(s.expr, 0); });
+          if (shape.expr) window.setVrmExpression(shape.expr, 1);
+          grid.querySelectorAll('.part-item').forEach(d => d.classList.remove('selected'));
+          div.classList.add('selected');
+          saveVrmState();
+        };
+        grid.appendChild(div);
+      });
+    }
+
+    // Expose state getter for save
+    window._getVrmSwitchState = function() {
+      return { variants: { ...activeVariant }, mouth: activeMouth };
+    };
+
+    // Restore state from backend chibi-config
+    window._restoreVrmSwitchState = function(state) {
+      if (!state) return;
+      console.log('[VRM-UI] restoring state from backend:', state);
+      if (state.variants) {
+        for (const [partKey, idx] of Object.entries(state.variants)) {
+          activeVariant[partKey] = idx;
+          if (parts[partKey]) window.switchMeshVariant(partKey, idx);
+        }
+      }
+      if (typeof state.mouth === 'number' && state.mouth > 0) {
+        activeMouth = state.mouth;
+        const shape = MOUTH_SHAPES[activeMouth];
+        if (shape?.expr) {
+          MOUTH_SHAPES.forEach(s => { if (s.expr) window.setVrmExpression(s.expr, 0); });
+          window.setVrmExpression(shape.expr, 1);
+        }
+      }
+    };
+
+    // Load saved state from backend
+    loadVrmStateFromBackend();
+
+    // Trigger initial render
+    window.app.renderParts();
+
+    function renderVrmPartGrid(partKey, items) {
+      const grid = document.getElementById('partsGrid');
+      grid.innerHTML = '';
+      const current = activeVariant[partKey] ?? 0; // default to first
+
+      items.forEach((item, i) => {
+        const div = document.createElement('div');
+        div.className = 'part-item' + (i === current ? ' selected' : '');
+        div.style.display = 'flex';
+        div.style.alignItems = 'center';
+        div.style.justifyContent = 'center';
+
+        const label = document.createElement('span');
+        label.style.cssText = 'font-size:13px;font-weight:600;color:#423538;text-align:center;padding:4px;word-break:break-all;';
+        let name = item.name.replace(/[\._-]/g, ' ').trim();
+        label.textContent = name || ('样式 ' + (i + 1));
+        div.appendChild(label);
+
+        div.onclick = () => {
+          activeVariant[partKey] = i;
+          window.switchMeshVariant(partKey, i);
+          grid.querySelectorAll('.part-item').forEach(d => d.classList.remove('selected'));
+          div.classList.add('selected');
+          saveVrmState();
+        };
+
+        grid.appendChild(div);
+      });
+
+      // If only 1 variant, show a note
+      if (items.length === 1) {
+        const note = document.createElement('div');
+        note.className = 'part-item';
+        note.style.cssText = 'display:flex;align-items:center;justify-content:center;opacity:.4;';
+        note.innerHTML = '<span style="font-size:12px;color:#999;">暂无更多样式</span>';
+        grid.appendChild(note);
+      }
+    }
+  }, 300);
+}
+
+// Load VRM switch state from backend chibi-config
+async function loadVrmStateFromBackend() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const characterId = params.get('characterId');
+    const token = localStorage.getItem('app_token');
+    if (!characterId || !token) return;
+
+    const env = localStorage.getItem('app_environment_type') || 'production';
+    const hosts = { production: 'https://backend.neurobo.net', development: 'https://dev-backend-new.neurobo.net' };
+    const baseUrl = hosts[env] || hosts.production;
+
+    const resp = await fetch(baseUrl + '/api/characters/' + encodeURIComponent(characterId) + '/chibi-config', {
+      headers: { Authorization: 'Bearer ' + token },
+    });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const config = data.config;
+    if (!config) return;
+
+    // Config can be a string or object
+    let parsed = typeof config === 'string' ? JSON.parse(config) : config;
+
+    // Look for vrm_switch_state in the config
+    if (parsed.vrm_switch_state && window._restoreVrmSwitchState) {
+      window._restoreVrmSwitchState(parsed.vrm_switch_state);
+    }
+    console.log('[VRM-UI] loaded chibi-config from backend');
+  } catch (e) {
+    console.warn('[VRM-UI] load chibi-config failed:', e);
+  }
+}
+
+setTimeout(initVrmMeshSwitching, 200);
+
+// ========== App <-> WebView Bridge ==========
+window.setupFromApp = function(jsonString) {
+  if (!window.app) { window._pendingSetup = jsonString; return; }
+  const data = typeof jsonString === 'string' ? JSON.parse(jsonString) : jsonString;
+  if (data.avatar) window.app.setAvatar(data.avatar);
+  if (data.config) window.app.loadConfig(data.config);
+};
+
+window.getConfig = function() {
+  return JSON.stringify(window.app.exportConfig());
+};
+
+window.onAppSave = function() {
+  const config = window.app.exportConfig();
+  const image = window.app.exportImage();
+  const payload = JSON.stringify({ config: config, image: image });
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.save) {
+    window.webkit.messageHandlers.save.postMessage(payload);
+  }
+};
+</script>
+</body>
+</html>
